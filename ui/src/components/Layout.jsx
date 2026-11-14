@@ -1,11 +1,11 @@
-import { Activity, History, LayoutDashboard, LogOut, MonitorCheck, Pause, Play, Server } from "lucide-react";
+import { BarChart3, Factory, History, LayoutDashboard, LogOut, Pause, Play, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import { hora } from "../lib/util";
 
 export const VISTAS = [
+  { id: "estacion", nombre: "Estación en vivo", icono: Factory, roles: ["supervisor", "operador"] },
   { id: "resumen", nombre: "Resumen", icono: LayoutDashboard, roles: ["supervisor"] },
-  { id: "vivo", nombre: "En vivo", icono: Activity, roles: ["supervisor", "operador"] },
-  { id: "operador", nombre: "Modo operador", icono: MonitorCheck, roles: ["supervisor", "operador"] },
+  { id: "defectos", nombre: "Defectos", icono: BarChart3, roles: ["supervisor"] },
   { id: "historial", nombre: "Historial", icono: History, roles: ["supervisor"] },
   { id: "servicio", nombre: "Servicio y API", icono: Server, roles: ["supervisor"] },
 ];

@@ -37,7 +37,7 @@ export default function Login({ onEntrar }) {
           </div>
           <div>
             <h2 className="text-3xl leading-tight font-bold">Cada machete, revisado<br />con la misma vara.</h2>
-            <p className="mt-3 max-w-md text-brand-100/70">Curvatura medida en milímetros y defectos de superficie detectados en las estaciones PC08, PC10 y PC12.</p>
+            <p className="mt-3 max-w-md text-brand-100/70">Los 8 puntos de enderezado en una sola pantalla: curvatura en milímetros, defectos marcados sobre el machete y qué hacer con cada pieza.</p>
           </div>
         </div>
       </div>

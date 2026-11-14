@@ -40,7 +40,7 @@ La primera vez pide 3 datos y crea el archivo `.env` (no se sube a GitHub):
 2. Dominio de ngrok
 3. Contraseña para `/info` (sin tildes ni ñ)
 
-Después construye la imagen, levanta API + túnel, espera a que la API esté sana y corre las pruebas contra la URL pública. Si todo sale **OK**, el servicio ya está publicado.
+Después construye las imágenes, levanta la API, el dashboard y el túnel, espera a que la API esté sana y corre las pruebas contra la URL pública. Si todo sale **OK**, el servicio ya está publicado.
 
 Las siguientes veces solo se corre el mismo comando; ya no pregunta nada.
 
@@ -51,6 +51,8 @@ docker compose ps            # estado: api "healthy", tunel "running"
 docker compose logs -f tunel # ver el túnel en vivo (Ctrl+C para salir)
 docker compose down          # apagar todo
 ```
+
+Dashboard: http://localhost:3000 (el script lo abre solo).
 
 Panel local de ngrok (cada petición que llega): http://localhost:4040
 

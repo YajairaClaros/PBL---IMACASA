@@ -13,6 +13,16 @@ services:
     ports:
       - "8000:8000"
 
+  ui:
+    build:
+      context: ../ui
+      args:
+        VITE_API_URL: ${NGROK_URL}
+    container_name: pc08-ui
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+
   tunel:
     image: ngrok/ngrok:latest
     container_name: pc08-tunel

@@ -13,3 +13,4 @@ venv/
 .env
 service/.env
 node_modules/
+ui/dist/

@@ -1,38 +1,43 @@
-import { ChevronLeft, ChevronRight, Download, Filter, RotateCcw, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CircleDashed, Download, Filter, RotateCcw, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { PerfilChart } from "../components/Graficas";
-import { VistaSuperior } from "../components/MacheteView";
-import { Boton, Campo, Card, EstacionBadge, inputCls, nombreDefecto, Segmentado, VeredictoPill } from "../components/ui";
-import { DEFECTOS, ESTACIONES, IMAGENES } from "../lib/catalogo";
-import { diaISO, fechaHora, pct } from "../lib/util";
+import { MacheteLateral, MacheteSuperior } from "../components/MacheteDiagrama";
+import { Boton, Campo, Card, EstacionBadge, inputCls, Segmentado } from "../components/ui";
+import { ACCIONES, DEFECTOS, defectosDe, ESTACIONES, IMAGENES, nombreDefecto } from "../lib/catalogo";
+import { diaISO, fechaHora } from "../lib/util";
 
 const POR_PAGINA = 12;
+const CHIP = { ok: "bg-ok-100 text-ok-600", warn: "bg-amber-100 text-amber-700", bad: "bg-bad-100 text-bad-500", neutral: "bg-slate-100 text-slate-600" };
 
-function Detalle({ r, onCerrar }) {
+function Detalle({ r, datos, onCerrar }) {
   if (!r) return null;
+  const previo = r.intento > 1 ? datos.find((x) => x.pieza === r.pieza && x.intento === r.intento - 1) : null;
   return (
     <div className="fixed inset-0 z-30 flex justify-end bg-slate-900/30 backdrop-blur-[2px]" onClick={onCerrar}>
-      <div className="entra h-full w-full max-w-xl overflow-y-auto bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-5 flex items-start justify-between">
+      <div className="entra h-full w-full max-w-2xl overflow-y-auto bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-4 flex items-start justify-between">
           <div>
-            <div className="flex items-center gap-2"><EstacionBadge st={r.estacion} grande /><VeredictoPill v={r.veredicto} grande /></div>
-            <h2 className="mt-3 text-xl font-bold text-slate-900">{r.pieza}</h2>
-            <p className="text-sm text-slate-500">{r.fecha.toLocaleString("es-SV")}</p>
+            <div className="flex items-center gap-2"><EstacionBadge st={r.estacion} grande /><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${CHIP[ACCIONES[r.accion].tono]}`}>{ACCIONES[r.accion].nombre}</span></div>
+            <h2 className="mt-3 text-xl font-bold text-slate-900">{r.pieza}{r.intento > 1 ? ` · intento ${r.intento}` : ""}</h2>
+            <p className="text-sm text-slate-500">{r.fecha.toLocaleString("es-SV")} · {r.modelo.nombre} · lote {r.lote} · {r.operador}</p>
           </div>
           <button onClick={onCerrar} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={18} /></button>
         </div>
-        <VistaSuperior r={r} />
-        <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-          {[
-            ["Defecto", nombreDefecto(r.defecto)],
-            ["Confianza", pct(r.confianza)],
-            ["Curvatura máx.", r.curvatura_mm != null ? `${r.curvatura_mm.toFixed(2)} mm` : "No aplica"],
-            ["Modelo", r.modelo],
-          ].map(([k, v]) => (
-            <div key={k} className="rounded-xl bg-slate-50 p-3"><dt className="text-xs text-slate-500">{k}</dt><dd className="mt-0.5 font-semibold text-slate-800">{v}</dd></div>
+        {r.estacion === "PC08" ? (
+          <>
+            <MacheteSuperior r={r} />
+            <div className="mt-3"><MacheteLateral r={r} previo={previo?.puntos.torcido} /></div>
+          </>
+        ) : <img src={IMAGENES[r.imagen]} alt="" className="w-full rounded-xl" />}
+        <ul className="mt-5 grid grid-cols-2 gap-2">
+          {Object.entries(r.puntos).map(([id, v]) => (
+            <li key={id} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-[13px]">
+              {v.estado === "ok" ? <Check size={16} className="text-ok-600" /> : v.estado === "defecto" ? <X size={16} className="text-bad-500" /> : <CircleDashed size={16} className="text-amber-500" />}
+              <span className="flex-1 font-medium text-slate-700">{nombreDefecto(id)}</span>
+              <span className="text-xs text-slate-500 tabular-nums">{v.valor != null ? `${v.valor.toFixed(2)} mm` : v.estado === "pendiente" ? "pendiente" : ""}</span>
+            </li>
           ))}
-        </dl>
-        {r.perfil && (<div className="mt-5"><div className="mb-1 text-[13px] font-semibold text-slate-800">Perfil de curvatura</div><PerfilChart perfil={r.perfil} alto={190} /></div>)}
+        </ul>
+        {r.registro && <p className="mt-4 rounded-xl bg-brand-50 p-3 text-[13px] text-brand-800">{r.registro.tipo === "confirmo" ? "Decisión confirmada" : "Marcado como error del sistema"} por {r.registro.por}.</p>}
       </div>
     </div>
   );
@@ -49,17 +54,17 @@ export default function Historial({ datos }) {
 
   const filas = useMemo(() => datos.filter((r) => {
     const d = diaISO(r.fecha);
-    return (!f.est.length || f.est.includes(r.estacion)) && (!f.defecto || r.defecto === f.defecto)
+    return (!f.est.length || f.est.includes(r.estacion)) && (!f.defecto || r.defectos.includes(f.defecto))
       && (f.veredicto === "todos" || r.veredicto === f.veredicto) && (!f.desde || d >= f.desde) && (!f.hasta || d <= f.hasta);
   }).slice().reverse(), [datos, f]);
 
   const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
   const vista = filas.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
-  const nDef = filas.filter((r) => r.veredicto !== "OK").length;
+  const nDef = filas.filter((r) => r.veredicto === "DEFECTO").length;
 
   const exportar = () => {
-    const csv = ["fecha,estacion,pieza,veredicto,defecto,confianza,curvatura_mm",
-      ...filas.map((r) => [r.fecha.toISOString(), r.estacion, r.pieza, r.veredicto, nombreDefecto(r.defecto).replace("—", ""), r.confianza.toFixed(3), r.curvatura_mm ?? ""].join(","))].join("\n");
+    const csv = ["fecha,estacion,pieza,intento,veredicto,accion,defectos,curvatura_mm",
+      ...filas.map((r) => [r.fecha.toISOString(), r.estacion, r.pieza, r.intento, r.veredicto, r.accion, `"${r.defectos.map(nombreDefecto).join("; ")}"`, r.puntos.torcido?.valor ?? ""].join(","))].join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
     a.download = `historial_${f.desde}_${f.hasta}.csv`; a.click();
@@ -78,9 +83,7 @@ export default function Historial({ datos }) {
               {Object.keys(ESTACIONES).map((st) => (
                 <button key={st} onClick={() => toggleEst(st)}
                   className={`h-10 rounded-xl border px-3 text-[13px] font-semibold transition ${f.est.includes(st) ? "border-transparent text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
-                  style={f.est.includes(st) ? { background: ESTACIONES[st].color } : {}}>
-                  {st}
-                </button>
+                  style={f.est.includes(st) ? { background: ESTACIONES[st].color } : {}}>{st}</button>
               ))}
             </div>
           </Campo>
@@ -89,13 +92,10 @@ export default function Historial({ datos }) {
           <Campo etiqueta="Defecto">
             <select className={inputCls} value={f.defecto} onChange={(e) => set("defecto", e.target.value)}>
               <option value="">Todos los defectos</option>
-              {Object.keys(ESTACIONES).filter((st) => DEFECTOS.some((d) => d.estaciones[0] === st)).map((st) => (
-                <optgroup key={st} label={st === "PC08" ? "PC08 · Enderezado" : "PC10 / PC12 · Montaje e Inyectado"}>
-                  {DEFECTOS.filter((d) => d.estaciones[0] === st).map((d) => (
-                    <option key={d.id} value={d.id}>{d.nombre}{d.estaciones.length > 1 ? ` (${d.estaciones.join(" y ")})` : ""}</option>
-                  ))}
-                </optgroup>
-              ))}
+              <optgroup label="PC08 · Enderezado">{defectosDe("PC08").map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}</optgroup>
+              <optgroup label="PC10 / PC12 · Montaje e Inyectado">
+                {DEFECTOS.filter((d) => !d.estaciones.includes("PC08")).map((d) => <option key={d.id} value={d.id}>{d.nombre} ({d.estaciones.join(" y ")})</option>)}
+              </optgroup>
             </select>
           </Campo>
           <Campo etiqueta="Veredicto">
@@ -118,22 +118,22 @@ export default function Historial({ datos }) {
             <thead>
               <tr className="border-y border-slate-100 bg-slate-50/70 text-left text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                 <th className="px-5 py-2.5">Pieza</th><th className="px-3 py-2.5">Fecha</th><th className="px-3 py-2.5">Estación</th>
-                <th className="px-3 py-2.5">Veredicto</th><th className="px-3 py-2.5">Defecto</th><th className="px-3 py-2.5 text-right">Confianza</th><th className="px-5 py-2.5 text-right">Curvatura</th>
+                <th className="px-3 py-2.5">Resultado</th><th className="px-3 py-2.5">Defectos</th><th className="px-5 py-2.5 text-right">Curvatura</th>
               </tr>
             </thead>
             <tbody>
               {vista.map((r) => (
                 <tr key={r.id} onClick={() => setSel(r)} className="cursor-pointer border-b border-slate-100 transition hover:bg-brand-50/50">
-                  <td className="px-5 py-2.5"><div className="flex items-center gap-3"><img src={IMAGENES[r.imagen]} alt="" className="h-7 w-16 rounded object-cover" /><span className="font-semibold text-slate-800">{r.pieza}</span></div></td>
+                  <td className="px-5 py-2.5"><div className="flex items-center gap-3"><img src={IMAGENES[r.imagen]} alt="" className="h-7 w-16 rounded object-cover" />
+                    <span className="font-semibold text-slate-800">{r.pieza}</span>{r.intento > 1 && <span className="rounded bg-amber-100 px-1.5 text-[10px] font-bold text-amber-700">#{r.intento}</span>}</div></td>
                   <td className="px-3 py-2.5 whitespace-nowrap text-slate-600">{fechaHora(r.fecha)}</td>
                   <td className="px-3 py-2.5"><EstacionBadge st={r.estacion} /></td>
-                  <td className="px-3 py-2.5"><VeredictoPill v={r.veredicto} /></td>
-                  <td className="px-3 py-2.5 text-slate-700">{nombreDefecto(r.defecto)}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">{pct(r.confianza)}</td>
-                  <td className={`px-5 py-2.5 text-right font-semibold tabular-nums ${r.curvatura_mm > 1 ? "text-bad-500" : "text-slate-700"}`}>{r.curvatura_mm != null ? `${r.curvatura_mm.toFixed(2)} mm` : "—"}</td>
+                  <td className="px-3 py-2.5"><span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${CHIP[ACCIONES[r.accion].tono]}`}>{ACCIONES[r.accion].corto}</span></td>
+                  <td className="px-3 py-2.5 text-slate-700">{r.defectos.length ? r.defectos.map(nombreDefecto).join(", ") : "—"}</td>
+                  <td className={`px-5 py-2.5 text-right font-semibold tabular-nums ${r.puntos.torcido?.valor > 1 ? "text-bad-500" : "text-slate-700"}`}>{r.puntos.torcido ? `${r.puntos.torcido.valor.toFixed(2)} mm` : "—"}</td>
                 </tr>
               ))}
-              {!vista.length && <tr><td colSpan={7} className="p-10 text-center text-slate-500">No hay inspecciones con esos filtros.</td></tr>}
+              {!vista.length && <tr><td colSpan={6} className="p-10 text-center text-slate-500">No hay inspecciones con esos filtros.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -145,7 +145,7 @@ export default function Historial({ datos }) {
           </div>
         </div>
       </Card>
-      <Detalle r={sel} onCerrar={() => setSel(null)} />
+      <Detalle r={sel} datos={datos} onCerrar={() => setSel(null)} />
     </div>
   );
 }

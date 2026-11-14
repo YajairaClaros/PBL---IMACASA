@@ -11,7 +11,7 @@ data/
   inventario/       etiquetas.csv + hojas de contacto
 docs/               análisis y decisiones del reporte
 docs/GUIA_TUNEL.md  paso a paso del servicio + túnel para la clase
-ui/                 UI en React; ui/dist/index.html se abre con doble clic
+ui/                 dashboard en React (se sirve con Docker en http://localhost:3000)
 service/            API mock (FastAPI + Docker) y túnel ngrok
 scripts/            utilidades de datos
 ```
@@ -26,7 +26,7 @@ pip install -r requirements.txt
 
 ## UI
 
-Abrir `ui/dist/index.html` en el navegador (usuario `supervisor`, contraseña `maiz2026`). Para desarrollar: ver [`ui/README.md`](ui/README.md).
+Se levanta junto con la API y el túnel con `service/iniciar.ps1` y se abre en **http://localhost:3000** (usuario `supervisor`, contraseña `maiz2026`). Detalle en [`ui/README.md`](ui/README.md).
 
 ## Fotos de planta
 
