@@ -1,0 +1,27 @@
+services:
+  api:
+    build: .
+    container_name: pc08-api
+    restart: unless-stopped
+    environment:
+      API_USER: ${API_USER}
+      API_PASS: ${API_PASS}
+      EQUIPO: ${EQUIPO:-Grupo Maíz}
+      ESTACION: ${ESTACION:-PC08 Enderezado}
+      VERSION: ${VERSION:-0.1.0}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    ports:
+      - "8000:8000"
+
+  tunel:
+    image: ngrok/ngrok:latest
+    container_name: pc08-tunel
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
+    command: http api:8000 --url=${NGROK_URL} --log=stdout
+    ports:
+      - "4040:4040"

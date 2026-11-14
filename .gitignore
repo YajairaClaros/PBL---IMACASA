@@ -1,0 +1,15 @@
+data/raw/
+data/externos/
+data/inventario/*.jpg
+*.JPG
+data/**/*.jpg
+data/**/*.png
+*.zip
+*.pt
+*.onnx
+__pycache__/
+.venv/
+venv/
+.env
+service/.env
+node_modules/
