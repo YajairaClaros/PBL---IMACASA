@@ -1,0 +1,16 @@
+# Contexto de build: raíz del repo (la API compila el dashboard de ui/)
+.git
+.github
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+data
+docs
+notebooks
+scripts
+service/.env
+service/logs
+service/tests
+*.zip

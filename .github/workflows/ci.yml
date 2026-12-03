@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Construir imagen
-        run: docker build --build-arg GIT_SHA=${GITHUB_SHA::7} -t pc08-api:${GITHUB_SHA::7} service
+        run: docker build --build-arg GIT_SHA=${GITHUB_SHA::7} -t pc08-api:${GITHUB_SHA::7} -f service/Dockerfile .
       - name: Prueba de humo del contenedor (mismos checks que probar.sh)
         run: |
           docker run -d --name api -p 8000:8000 -e API_USER=ci -e API_PASS=ci-pass pc08-api:${GITHUB_SHA::7}

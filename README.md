@@ -47,7 +47,7 @@ Respuesta de `/predict` (machete con defecto):
 | Plan a 6 meses (15) | — | Fases, hardware con costos, qué aporta IMACASA, riesgos en `docs/03` |
 | Esquema en planta (10) | Interfaz de inspección (`/`) que usaría QA en la cabina | Bosquejo de la cabina en `docs/03` |
 | Datos para producción (10) | — | Tabla por defecto en `docs/01` §3 + conversión a machetes en `docs/03` |
-| Integración PC08/PC10/PC12 (5) | Dashboard `ui/` con las 3 estaciones (datos simulados) | Arquitectura en `docs/03` |
+| Integración PC08/PC10/PC12 (5) | Dashboard `ui/` servido por la API: inspección real con foto o cámara y las 3 estaciones (datos simulados) | Arquitectura en `docs/03` |
 
 ## Estructura
 
@@ -59,7 +59,7 @@ data/
 docs/               análisis y decisiones del reporte
 docs/GUIA_TUNEL.md  paso a paso del servicio + túnel para la clase
 notebooks/          modelo base de rectitud, paso a paso
-ui/                 dashboard en React (se sirve con Docker en http://localhost:3000)
+ui/                 dashboard en React (la API lo compila y lo sirve en / con usuario y contraseña)
 service/            servicio de inferencia (FastAPI + Docker), modelo, pruebas y túnel ngrok
 scripts/            utilidades de datos y del modelo
 .github/workflows/  CI
@@ -86,7 +86,7 @@ pip install -r requirements.txt
 
 ## UI
 
-Se levanta junto con la API y el túnel con `service/iniciar.ps1` y se abre en **http://localhost:3000** (usuario `supervisor`, contraseña `maiz2026`). Detalle en [`ui/README.md`](ui/README.md).
+Se levanta junto con la API y el túnel con `service/iniciar.ps1`. Se abre en la URL del túnel o en **http://localhost:8000**; el navegador pide el usuario y la contraseña del `.env` (`API_USER` / `API_PASS`). La pantalla **Inspeccionar** sube una foto o usa la cámara y la manda a `/predict`. Detalle en [`ui/README.md`](ui/README.md).
 
 ## Fotos de planta
 

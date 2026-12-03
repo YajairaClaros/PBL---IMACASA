@@ -40,7 +40,7 @@ La primera vez pide 3 datos y crea el archivo `.env` (no se sube a GitHub):
 2. Dominio de ngrok
 3. Contraseña para `/info` (sin tildes ni ñ)
 
-Después construye las imágenes, levanta la API, el dashboard y el túnel, espera a que la API esté sana y corre las pruebas contra la URL pública. Si todo sale **OK**, el servicio ya está publicado.
+Después construye la imagen (API + dashboard), levanta la API y el túnel, espera a que la API esté sana y corre las pruebas contra la URL pública. Si todo sale **OK**, el servicio ya está publicado.
 
 Las siguientes veces solo se corre el mismo comando; ya no pregunta nada.
 
@@ -52,7 +52,9 @@ docker compose logs -f tunel # ver el túnel en vivo (Ctrl+C para salir)
 docker compose down          # apagar todo
 ```
 
-Dashboard: http://localhost:3000 (el script lo abre solo).
+Dashboard: la URL del túnel o http://localhost:8000 (el script la abre sola). El navegador pide `API_USER` y `API_PASS` del `.env`.
+
+La primera vez que se abre el link de ngrok en un navegador sale una página de aviso de ngrok: presionar **Visit Site**.
 
 Panel local de ngrok (cada petición que llega): http://localhost:4040
 

@@ -25,7 +25,7 @@ for k in API_USER API_PASS NGROK_AUTHTOKEN NGROK_URL; do
 done
 
 echo; echo "Construyendo y levantando contenedores (la primera vez tarda 2-3 minutos)..."
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 
 printf "Esperando a que la API esté lista"
 for i in $(seq 1 30); do
@@ -40,7 +40,7 @@ sleep 5
 echo; echo "Últimas líneas del túnel:"; docker compose logs --tail 5 tunel
 echo; echo "Probando a través del túnel:"; ./probar.sh "$NGROK_URL" "$API_USER" "$API_PASS"
 echo; echo "URL pública: $NGROK_URL"
-echo "Dashboard:   http://localhost:3000  (supervisor / maiz2026)"
+echo "Dashboard:   $NGROK_URL  (usuario y contraseña del .env)"
 echo "Panel de peticiones: http://localhost:4040"
-(command -v open >/dev/null && open http://localhost:3000) || (command -v xdg-open >/dev/null && xdg-open http://localhost:3000) || true
+(command -v open >/dev/null && open "$NGROK_URL") || (command -v xdg-open >/dev/null && xdg-open "$NGROK_URL") || true
 echo "Para apagar: docker compose down"
