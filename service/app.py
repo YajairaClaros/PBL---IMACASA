@@ -10,7 +10,9 @@ POST /predict         con auth   -> veredicto JSON (contrato del curso)
 POST /predict/image   con auth   -> JPEG con el resultado dibujado (misma `vista`)
 POST /feedback        con auth   -> QA confirma o corrige un veredicto (humano en el bucle)
 GET  /samples[/name]  con auth   -> imágenes de ejemplo del repo (para la interfaz)
-GET  /                sin auth   -> interfaz mínima de inspección (pide credenciales en la página)
+GET  /                con auth   -> dashboard React (el navegador pide usuario y contraseña del .env)
+GET  /assets/...      con auth   -> archivos del dashboard
+GET  /simple          con auth   -> interfaz mínima de inspección
 
 /docs, /redoc y /openapi.json siguen apagados.
 """
@@ -55,6 +57,7 @@ LOG_PRED = Path(os.getenv("LOG_PREDICCIONES", BASE / "logs" / "predicciones.json
 LOG_QA = Path(os.getenv("LOG_QA", BASE / "logs" / "qa_feedback.jsonl"))
 SAMPLES = Path(os.getenv("SAMPLES_DIR", BASE / "samples"))
 UI_FILE = BASE / "static" / "index.html"
+DASHBOARD = Path(os.getenv("DASHBOARD_DIR", BASE / "dashboard"))
 CFG_LATERAL = LT.Config.cargar(BASE / "models" / "lateral_v2.json")
 MAX_BYTES = 15 * 1024 * 1024
 Vista = Literal["superior", "lateral", "rectitud"]
@@ -272,7 +275,23 @@ def feedback(fb: Feedback, usuario: str = Depends(verificar)):
 
 
 @app.get("/", include_in_schema=False)
-def ui():
+def dashboard(_: str = Depends(verificar)):
+    """Dashboard React compilado en la imagen. Sin él (pruebas, desarrollo) cae a la interfaz mínima."""
+    index = DASHBOARD / "index.html"
+    return FileResponse(index if index.is_file() else UI_FILE, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/assets/{ruta:path}", include_in_schema=False)
+def dashboard_assets(ruta: str, _: str = Depends(verificar)):
+    base = (DASHBOARD / "assets").resolve()
+    path = (base / ruta).resolve()
+    if base not in path.parents or not path.is_file():
+        raise HTTPException(404, "No existe")
+    return FileResponse(path, headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
+@app.get("/simple", include_in_schema=False)
+def ui_simple(_: str = Depends(verificar)):
     return FileResponse(UI_FILE)
 
 

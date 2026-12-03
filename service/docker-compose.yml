@@ -1,6 +1,8 @@
 services:
   api:
-    build: .
+    build:
+      context: ..
+      dockerfile: service/Dockerfile
     container_name: pc08-api
     restart: unless-stopped
     environment:
@@ -14,16 +16,6 @@ services:
       - "8000:8000"
     volumes:
       - ./logs:/app/logs   # predicciones y confirmaciones de QA (trazabilidad)
-
-  ui:
-    build:
-      context: ../ui
-      args:
-        VITE_API_URL: ${NGROK_URL}
-    container_name: pc08-ui
-    restart: unless-stopped
-    ports:
-      - "3000:80"
 
   tunel:
     image: ngrok/ngrok:latest

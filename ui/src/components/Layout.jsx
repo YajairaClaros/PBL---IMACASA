@@ -1,8 +1,9 @@
-import { BarChart3, Factory, History, LayoutDashboard, LogOut, Pause, Play, Server } from "lucide-react";
+import { BarChart3, Factory, History, LayoutDashboard, LogOut, Pause, Play, ScanLine, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import { hora } from "../lib/util";
 
 export const VISTAS = [
+  { id: "inspeccionar", nombre: "Inspeccionar", icono: ScanLine, roles: ["supervisor", "operador"] },
   { id: "estacion", nombre: "Estación en vivo", icono: Factory, roles: ["supervisor", "operador"] },
   { id: "resumen", nombre: "Resumen", icono: LayoutDashboard, roles: ["supervisor"] },
   { id: "defectos", nombre: "Defectos", icono: BarChart3, roles: ["supervisor"] },
@@ -48,9 +49,9 @@ export function Sidebar({ vista, setVista, usuario, onSalir, conteoDefectos }) {
             <div className="truncate text-[11px] text-brand-100/60">{usuario.usuario}</div>
           </div>
         </div>
-        <button onClick={onSalir} className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-1.5 text-xs text-brand-100/70 hover:bg-white/5 hover:text-white">
+        {onSalir && <button onClick={onSalir} className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-1.5 text-xs text-brand-100/70 hover:bg-white/5 hover:text-white">
           <LogOut size={14} /> <span className="max-lg:hidden">Cerrar sesión</span>
-        </button>
+        </button>}
       </div>
     </aside>
   );

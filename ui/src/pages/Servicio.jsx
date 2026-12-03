@@ -2,14 +2,14 @@ import { CheckCircle2, KeyRound, Loader2, Lock, Play, Server, XCircle } from "lu
 import { useState } from "react";
 import { Boton, Campo, Card, CardHeader, inputCls } from "../components/ui";
 
-const URL_DEFECTO = import.meta.env.VITE_API_URL ?? "";
+const URL_DEFECTO = import.meta.env.VITE_API_URL || (location.protocol.startsWith("http") ? location.origin : "");
 
 async function llamar(url, ruta, cred) {
   const t0 = performance.now();
   const headers = { "ngrok-skip-browser-warning": "1" };
   if (cred) headers.Authorization = "Basic " + btoa(`${cred.u}:${cred.p}`);
   try {
-    const res = await fetch(url.replace(/\/$/, "") + ruta, { headers });
+    const res = await fetch(url.replace(/\/$/, "") + ruta, { headers, credentials: "omit" });
     const texto = await res.text();
     return { codigo: res.status, cuerpo: texto, ms: Math.round(performance.now() - t0) };
   } catch {

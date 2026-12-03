@@ -2,103 +2,135 @@
 
 Grupo Maíz · Reto IMACASA · Entrega final
 
-El servicio tiene dos modelos, uno por cada vista de la cámara, y un tercero anterior que se conserva. Se elige con `?vista=` en `/predict`.
+Esta versión sigue lo que prometimos en el **Checkpoint 1** (CP1, §3 y §4). Cada vista de cámara tiene su modelo, y se elige con `?vista=` en `/predict`.
 
-| Vista | Qué detecta | Modo | Cómo se validó |
+| Punto de PC08 | Qué dice el CP1 | Qué hace el servicio | Vista |
 |---|---|---|---|
-| `superior` (por defecto) | Los 8 puntos de PC08: torcido, ondulado del lomo, enconchado, golpes, huellas, poros, mal pulido, hoja ampollada/quemada | (c) tipo + ubicación | Hojas normales del proceso salen OK; cada defecto se probó con un ejemplo **sintético** |
-| `lateral` | Hoja levantada sobre la mesa (torcido visto a ras) | (b) veredicto + ubicación | 136 fotos etiquetadas, validación dejando fuera un machete completo: **86 %** |
-| `rectitud` | Flecha del lomo vista desde arriba (modelo anterior) | (b) | Ver `02_modelo_rectitud.md` |
+| Golpes, huellas, poros, mal pulido | PatchCore: preentrenado, aprende solo con piezas buenas, mapa de anomalía | PatchCore (ResNet-18 ImageNet) + tipo sugerido por forma y brillo | `superior` |
+| Hoja ampollada/quemada | Anomalías y segmentación por color | Segmentación por color (Lab) | `superior` |
+| Torcido | Medición en mm en el contorno lateral, sin entrenamiento, límite 1 mm | Separación hoja-mesa en mm contra 1.0 mm | `lateral` |
+| Ondulado del lomo | Medición del borde lateral contra una curva suave | Se mide, pero se reporta **no medible** con esta captura (ver §2) | `lateral` |
+| Enconchado | Instrumento (galga), registro manual | `pendiente`, se registra en la UI | — |
 
-## 1. Vista lateral: ¿la hoja asienta sobre la mesa?
+La vista `rectitud` (flecha del lomo vista desde arriba, `docs/02`) se conserva como modelo anterior. Es la que usa hoy la pantalla *Inspeccionar* del dashboard.
 
-**Idea.** Con la cámara a ras de la mesa, una hoja recta apoya en todo su largo y su borde inferior corre pegado al riel de la mesa. Si está doblada, se separa del riel y aparece una franja oscura, casi siempre hacia la punta.
+## 1. Vista superior: PatchCore sobre el recorte de la hoja
+
+**Entrada.** Un **recorte de solo la hoja**, en horizontal: el mismo formato que usa el dashboard (`service/samples/sup_mesa_0N.jpg`). Si llega una foto completa (proporción menor a 2.5:1), la API responde 422 y pide el recorte. Con la foto completa entran gente, papeles y otras hojas, y el modelo se confunde.
+
+**Datos de entrenamiento.** Las fotos de `ENDEREZADO/Proceso` tienen pocas hojas vistas desde arriba y limpias. Se marcaron a mano **9 hojas en 6 fotos** ([`data/superior/cuadros.csv`](../data/superior/cuadros.csv)). [`scripts/13`](../scripts/13_recortar_hojas_superior.py) las endereza con una transformación de perspectiva y las deja en el formato del dashboard. Se descartaron las hojas tapadas, borrosas o muy en perspectiva. Todas se toman como **buenas**: no hay rechazos etiquetados.
+
+**Modelo** ([`service/patchcore.py`](../service/patchcore.py), [`service/superficie.py`](../service/superficie.py)):
+
+1. **Extractor preentrenado.** ResNet-18 de ImageNet, sin reentrenar. De `layer2` y `layer3` sale un descriptor por parche, con promedio 3×3 de contexto, como en el artículo de PatchCore. Se exporta una vez a ONNX ([`scripts/14`](../scripts/14_exportar_backbone.py), 11 MB), así Docker no necesita PyTorch.
+2. **Banco de memoria.** Parches de las 9 hojas buenas y de su versión espejada, reducidos a 2 500 con muestreo *coreset* greedy ([`scripts/15`](../scripts/15_entrenar_patchcore.py)).
+3. **Mapa de anomalía.** Distancia de cada parche a su vecino más cercano en el banco, con suavizado gaussiano. La imagen se trabaja a 320 px de alto, cerca de la resolución nativa del recorte: un poro mide pocos píxeles (CP1 §4, "sin reducir resolución").
+4. **Decisión.** Hay defecto si el pico del mapa supera el umbral. La zona se extiende hasta el 80 % del umbral. Se ignora una franja del 10 % arriba y abajo, donde está el borde de la mesa.
+5. **Tipo sugerido (fase 1).** Cada zona recibe un tipo por su física: amplia → *mal pulido*; sombra con brillo pegado → *golpe*; marca oscura alargada → *huella*; punto oscuro compacto → *poro*. Ponerle nombre con un detector entrenado (YOLO11n) es la **fase 2** del CP1, cuando haya rechazos confirmados por QA (`POST /feedback` ya los guarda).
+6. **Quemada.** La red es poco sensible al color, así que la coloración por calor se busca aparte. Se marca lo que se aleja más de 18 unidades del tono típico del recorte (Lab a\*b\*), si cubre más del 2 % del recorte.
+
+**Por qué ResNet-18 y no WideResNet-50 (la del CP1).** Las dos funcionan igual en PatchCore. La WRN-50 pesa más de 250 MB y obliga a meter PyTorch en la imagen. La ResNet-18 pesa 11 MB, corre con el `onnxruntime` que ya estaba y tarda unos 0.3 s por recorte en CPU. El CP1 ya preveía cambiar a un modelo más liviano si el ciclo de la estación lo pedía.
+
+**Validación** (dejando fuera **una foto completa** a la vez: hojas de la misma foto nunca quedan repartidas entre banco y prueba). Detalle en [`service/models/superficie_v2.json`](../service/models/superficie_v2.json).
+
+| | Resultado |
+|---|---|
+| Hojas buenas con veredicto OK | **9/9** (el umbral, 3.31, es el máximo de las buenas + 3 %) |
+| Poros sintéticos detectados (tipo correcto) | 9/9 (9/9) |
+| Golpes sintéticos | 9/9 (9/9) |
+| Huellas sintéticas | 8/9 (8/9) |
+| Quemada sintética | 9/9 (9/9) |
+| Mal pulido sintético | 8/9 (8/9) |
+
+**Con los 5 recortes del dashboard** (no se usaron para entrenar, pero salen de las mismas fotos de Proceso):
+
+- 4 de 5 dan OK.
+- `sup_mesa_04` da DEFECTO: el modelo marca la **cinta métrica** que se cuela en el recorte. Es correcto que la marque, porque nunca vio una en las hojas buenas. Por eso el recorte debe traer solo la hoja.
+- Al inyectar defectos sintéticos en esos recortes, poros, golpes y pulido salen en 20 a 23 de 24 casos. Las **huellas sintéticas solo en 3 de 24**: una línea oscura y recta se parece al borde de la hoja. Es el punto más débil, y el CP1 ya pedía luz rasante para huellas.
+
+**Lo que esto NO prueba.**
+- Los defectos son **sintéticos**: no hay fotos reales de piezas con golpes, poros, etc.
+- 9 hojas buenas son pocas; el CP1 pide 160 machetes.
+- El umbral se fija con esas mismas 9 hojas.
+- Los ejemplos `sup_*_sintetico.jpg` de la demo son casos que el modelo marca: la tasa real es la de la tabla.
+
+## 2. Vista lateral: torcido en mm
+
+**Idea (CP1 §3.1).** Con la cámara a ras de la mesa, una hoja recta apoya en todo su largo. Si está torcida, aparece luz entre la hoja y la mesa. Se mide esa separación, se pasa a milímetros y se compara contra el límite. **No hay entrenamiento.**
 
 **Pipeline** ([`service/lateral.py`](../service/lateral.py)):
 
-1. **Recorte de la franja hoja-mesa.** Se busca el borde horizontal más fuerte entre el 55 % y el 75 % de la altura (el borde de la hoja contra el riel) y se recorta ±6.5 % de la altura alrededor. Así quedan fuera la pila de machetes del fondo, el operador y la estructura.
-2. **Trazado.** Por columnas, se ubica el borde inferior de la hoja (zona brillante y sin color) y el borde superior del riel.
-3. **Medición.** Se ajusta una recta robusta (RANSAC) al riel y se mide la separación hoja-riel a lo largo de la hoja.
-4. **Rasgos.** Cuánto sube la separación en la punta respecto a la base de la hoja (3 rasgos).
-5. **Clasificador.** Regresión logística, guardada como JSON ([`service/models/lateral_v1.json`](../service/models/lateral_v1.json)). Para inferir no hace falta scikit-learn.
+1. Recorte de la franja hoja-mesa: el borde horizontal más fuerte entre el 55 % y el 75 % de la altura, ±6.5 %. Quedan fuera la pila del fondo y el operador.
+2. Por columnas, se traza el borde inferior de la hoja y el borde del riel. Al riel se le ajusta una recta robusta (RANSAC).
+3. **Levantamiento** = percentil 95 de la separación hoja-riel, menos la separación típica de la base de la hoja. Con el p95 entra también una hoja que se levanta **en el medio**.
+4. **mm.** La foto no trae patrón de calibración, así que la escala es **estimada**: la hoja visible (~1140 px a 1224 de ancho) se toma como 22 in (559 mm), unos 0.49 mm/px. En planta se calibra con bloques patrón de 0.5, 1.0 y 1.5 mm (CP1 §4.1); basta con cambiar `mm_por_px` en [`lateral_v2.json`](../service/models/lateral_v2.json).
+5. **Torcido** si el levantamiento es mayor a **1.0 mm**.
 
-**Datos.** 136 fotos de `ENDEREZADO/Entrenamiendo`, etiquetadas a mano con [`scripts/08_etiquetar_lateral.py`](../scripts/08_etiquetar_lateral.py): 43 rectas, 43 dobladas y 50 dudosas (las dudosas no se usan). Las fotos vienen en tandas de 10 tomas del mismo machete, lo que da 10 machetes con etiqueta.
-
-**Validación honesta.** Leave-One-Group-Out: en cada vuelta se deja fuera **un machete completo**, así el modelo nunca ve el machete con el que se le evalúa. Detalle en [`data/lateral/metricas.json`](../data/lateral/metricas.json).
+**Validación** con las 86 fotos etiquetadas a mano (43 rectas, 43 torcidas, 10 machetes; [`data/lateral/metricas.json`](../data/lateral/metricas.json)). Hay 50 fotos más marcadas como dudosas que no entran.
 
 | | |
 |---|---|
-| Acierto | **86 %** (74/86) |
-| Rectas marcadas como dobladas | 0 de 43 |
-| Dobladas detectadas | 31 de 43 (72 %) |
+| Acierto | **86/86** |
+| Rectas | se levantan como máximo 0.92 mm |
+| Torcidas | se levantan desde 1.41 mm |
+| Si la escala real es 10 % / 20 % mayor | 96.5 % / 90.7 % |
 
-**Por qué este enfoque.** Un clasificador directo sobre la imagen (perfiles de intensidad + regresión logística o random forest) quedó **cerca del 50 %** (azar) con la misma validación: aprendía el machete, no la curva. Medir la separación hoja-riel es lo que generaliza.
+La versión anterior (regresión logística en píxeles) daba 86 % y fallaba con el machete que se dobla en el medio (tanda 592). Ahora ese machete sale bien.
 
-**Falla conocida.** El machete de las fotos 592–601 se levanta **en el medio**, no en la punta: son unos 2 px, lo mismo que el ruido de una hoja recta. Ni medir al doble de resolución ni un rasgo de "joroba central" lo resolvieron con 10 machetes. Hacen falta más hojas dobladas de ese tipo.
+**Advertencias honestas:**
+- La escala es supuesta.
+- El rasgo (p95) se eligió mirando estas mismas fotos.
+- Las etiquetas son visuales, no medidas con galga.
+- Antes de usarlo en planta falta el estudio del CP1 §4: 30 piezas medidas con galga, 2 operarios, %R&R < 10 %.
+
+**Ondulado del lomo.** Se calcula: residuo del borde contra una curva suave, de p5 a p95. Pero en hojas **rectas** el trazo ya tiene ruido de 0.6 a 6.7 mm, muy por encima del límite de 0.5 mm. A 0.49 mm/px y sin contraluz no se puede medir de forma confiable, así que la API lo devuelve como `no_medible`, con el valor como referencia. Con la captura del CP1 (contraluz, 0.19 mm/px) sí entra.
 
 **Reproducir:**
 
 ```bash
 python scripts/07_recortar_franja_mesa.py "<ENDEREZADO/Entrenamiendo>" data/lateral/recortes
-python scripts/08_etiquetar_lateral.py          # herramienta local de etiquetado (R / D / X)
-python scripts/09_entrenar_lateral.py           # validación + modelo final
+python scripts/08_etiquetar_lateral.py      # herramienta local de etiquetado (R / D / X)
+python scripts/09_entrenar_lateral.py       # valida la regla en mm -> lateral_v2.json + metricas.json
 python scripts/10_predecir_lateral.py <foto o carpeta>
 ```
-
-## 2. Vista superior: los 8 puntos
-
-No hay fotos etiquetadas por tipo de defecto, así que no se puede entrenar un clasificador por defecto. El modelo combina tres piezas:
-
-1. **Segmentación aprendida de la hoja.** U2-Net preentrenada, la misma del modelo de rectitud.
-2. **Medición del contorno:**
-   - *Torcido:* flecha del lomo respecto a una recta, en % del largo.
-   - *Ondulado del lomo:* ondas cortas del lomo, es decir, el residuo menos una curva suave.
-3. **Detección de anomalías de superficie, sin etiquetas.** Se normaliza la iluminación dentro de la hoja y se buscan zonas que se salen de lo normal. Cada zona se clasifica por su física:
-
-| Punto | Regla |
-|---|---|
-| Poros | Puntos pequeños y redondos, mucho más oscuros que el acero que los rodea |
-| Golpes | Sombra y brillo pegados: una abolladura vista con luz de lado |
-| Huellas | Marcas oscuras alargadas |
-| Mal pulido | Zonas amplias con textura más áspera que la de una hoja bien pulida |
-| Quemada | Zonas con color fuera del acero (tono café, amarillo o azul) |
-| Enconchado | Se mide con galga o en la vista lateral; aquí queda `pendiente` |
-
-**Calibración ("entrenamiento" de la normalidad).** [`scripts/11_calibrar_superficie.py`](../scripts/11_calibrar_superficie.py) pasa por las fotos de `ENDEREZADO/Proceso` y usa solo aquellas donde la hoja se segmentó con forma de hoja (5 de 64). Ahí aprende cómo se ve una hoja normal: oscuridad, aspereza, color y ondulación típicos. Cada umbral queda como la mediana de las hojas normales por un margen, y se guarda en [`service/models/superficie_v1.json`](../service/models/superficie_v1.json).
-
-**Resultados:**
-
-- Hojas reales del proceso (`machete_ok`, `machete_ok_2`, DSC00457, 459, 463, 464): salen **OK**.
-- Cada defecto sintético (`service/samples/sup_*_sintetico.jpg`) dispara **su** detector. La única excepción es el ondulado, que además marca torcido, porque la onda sintética también desvía el lomo. Los genera [`scripts/12_generar_samples_superficie.py`](../scripts/12_generar_samples_superficie.py) sobre una hoja real.
-- **No hay validación con defectos reales.** Los ejemplos de defecto son **sintéticos**, y así se declaran. Los umbrales son provisionales.
-
-**Limitaciones:**
-
-- La U2-Net falla con recortes muy alargados (más de 2.5:1), porque toma todo el cuadro como objeto. El modelo espera la **foto completa** de la hoja. Para recortes alargados usa una banda central como respaldo, que es menos confiable.
-- Las fotos del proceso tienen reflejos, guantes y hojas encimadas: solo 5 de 64 sirvieron para la normalidad.
-- No hay escala px→mm. Los valores están en % del largo, % de la hoja o número de marcas.
-
-**Siguiente paso.** Con la cabina (luz controlada) y las confirmaciones de QA que ya se registran en `POST /feedback` (ahora acepta la lista de `defectos`), se reemplaza la detección de anomalías por un detector entrenado por tipo: YOLO o un modelo de segmentación con cajas etiquetadas.
 
 ## 3. Contrato de la API
 
 ```bash
-# vista superior (por defecto): 8 puntos, modo c
+# vista superior (por defecto): recorte de solo la hoja, modo c
 curl -u imacasa:<clave> -F "file=@service/samples/sup_golpes_sintetico.jpg" https://<dominio>/predict
 # vista lateral: foto a ras o franja ya recortada, modo b
 curl -u imacasa:<clave> -F "file=@service/samples/lateral_doblado.jpg" "https://<dominio>/predict?vista=lateral"
 ```
 
-Respuesta de la vista superior (resumida):
+Vista superior (resumida):
 
 ```json
-{"verdict":"DEFECTO","confidence":0.95,"mode":"c",
- "detections":[{"bbox":[940,238,28,26],"score":0.95,"label":"golpes"}],
- "image_size":[1280,960],"inference_ms":315.4,
- "puntos":{"torcido":{"nombre":"Torcido","estado":"ok","valor":0.607,"unidad":"% del largo"},
-           "golpes":{"nombre":"Golpes","estado":"defecto","valor":2,"unidad":"marcas"},
-           "enconchado":{"nombre":"Enconchado","estado":"pendiente"}, "...": "..."},
- "vista":"superior","request_id":"…","model_version":"superficie-v0.1"}
+{"verdict":"DEFECTO","confidence":0.93,"mode":"c",
+ "detections":[{"bbox":[1000,81,36,34],"score":0.93,"label":"golpes"}],
+ "image_size":[2020,200],"inference_ms":310.2,"anomalia_max":3.70,"umbral_anomalia":3.31,
+ "puntos":{"golpes":{"nombre":"Golpes","estado":"defecto","valor":1,"unidad":"zonas","metodo":"PatchCore (anomalía) + tipo sugerido"},
+           "torcido":{"nombre":"Torcido","estado":"pendiente","nota":"se mide en la vista lateral (?vista=lateral), en mm"},
+           "enconchado":{"nombre":"Enconchado","estado":"pendiente","nota":"se mide con galga y se registra en la UI"}, "...": "..."},
+ "vista":"superior","request_id":"…","model_version":"superficie-patchcore-v0.2"}
 ```
 
-`puntos` usa los mismos ids que el catálogo del dashboard (`ui/src/lib/catalogo.js`), así que el dashboard puede reemplazar el simulador por esta respuesta.
+Vista lateral (resumida):
+
+```json
+{"verdict":"DEFECTO","confidence":1.0,"mode":"b","detections":[{"bbox":[1290,0,1110,254],"score":1.0}],
+ "puntos":{"torcido":{"estado":"defecto","valor":5.36,"unidad":"mm","limite":1.0},
+           "ondulado":{"estado":"no_medible","valor":5.1,"unidad":"mm","limite":0.5}},
+ "vista":"lateral","model_version":"lateral-mm-v2"}
+```
+
+`puntos` usa los mismos ids que el catálogo del dashboard (`ui/src/lib/catalogo.js`). Para la ficha completa de una pieza, el dashboard junta la respuesta de la vista superior (superficie) con la de la vista lateral (torcido y ondulado), y agrega el enconchado que registra el operario.
+
+**Reproducir la vista superior:**
+
+```bash
+python scripts/13_recortar_hojas_superior.py "<ENDEREZADO/Proceso>" data/superior/recortes
+python scripts/14_exportar_backbone.py          # solo si cambia el extractor (requiere torch)
+python scripts/15_entrenar_patchcore.py data/superior/recortes
+python scripts/12_generar_samples_superficie.py "<carpeta con mesa_01..05>"
+```

@@ -141,8 +141,20 @@ def test_feedback_qa(client):
     assert client.post("/feedback", json={"request_id": "x", "qa_verdict": "TAL VEZ"}, auth=AUTH).status_code == 422
 
 
-def test_ui_publica(client):
-    r = client.get("/")
+def test_dashboard_requiere_auth(client):
+    assert client.get("/").status_code == 401
+    r = client.get("/", auth=AUTH)
+    assert r.status_code == 200 and "text/html" in r.headers["content-type"]
+
+
+def test_assets_requiere_auth(client):
+    assert client.get("/assets/index.js").status_code == 401
+    assert client.get("/assets/..%2F..%2Fapp.py", auth=AUTH).status_code == 404
+
+
+def test_ui_simple(client):
+    assert client.get("/simple").status_code == 401
+    r = client.get("/simple", auth=AUTH)
     assert r.status_code == 200 and "Inspección PC08" in r.text
 
 

@@ -26,7 +26,7 @@ foreach ($k in 'API_USER', 'API_PASS', 'NGROK_AUTHTOKEN', 'NGROK_URL') {
 }
 
 Write-Host "`nConstruyendo y levantando contenedores (la primera vez tarda 2-3 minutos)..." -ForegroundColor Cyan
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 if ($LASTEXITCODE -ne 0) { Fallar "docker compose falló. Revisa el mensaje de arriba." }
 
 Write-Host "Esperando a que la API esté lista..." -NoNewline
@@ -46,7 +46,7 @@ Write-Host "`nProbando a través del túnel:" -ForegroundColor Cyan
 & "$PSScriptRoot\probar.ps1" $cfg.NGROK_URL $cfg.API_USER $cfg.API_PASS
 
 Write-Host "`nURL pública: $($cfg.NGROK_URL)" -ForegroundColor Green
-Write-Host "Dashboard:   http://localhost:3000  (supervisor / maiz2026)" -ForegroundColor Green
+Write-Host "Dashboard:   $($cfg.NGROK_URL)  (usuario y contraseña del .env)" -ForegroundColor Green
 Write-Host "Panel de peticiones: http://localhost:4040"
-Start-Process "http://localhost:3000"
+Start-Process $cfg.NGROK_URL
 Write-Host "Para apagar: docker compose down"
