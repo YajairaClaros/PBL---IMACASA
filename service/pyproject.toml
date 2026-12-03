@@ -1,0 +1,10 @@
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E731", "E402", "E702"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
