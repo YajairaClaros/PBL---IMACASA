@@ -14,3 +14,13 @@ venv/
 service/.env
 node_modules/
 ui/dist/
+
+# Imágenes que sí van al repo: ejemplos para /predict y figuras de la documentación
+!service/samples/
+!service/samples/*.jpg
+!docs/img/
+!docs/img/*.jpg
+service/logs/
+.pytest_cache/
+.ruff_cache/
+outputs/

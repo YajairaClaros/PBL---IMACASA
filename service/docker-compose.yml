@@ -8,10 +8,12 @@ services:
       API_PASS: ${API_PASS}
       EQUIPO: ${EQUIPO:-Grupo Maíz}
       ESTACION: ${ESTACION:-PC08 Enderezado}
-      VERSION: ${VERSION:-0.1.0}
+      UMBRAL_PCT: ${UMBRAL_PCT:-1.0}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
     ports:
       - "8000:8000"
+    volumes:
+      - ./logs:/app/logs   # predicciones y confirmaciones de QA (trazabilidad)
 
   ui:
     build:

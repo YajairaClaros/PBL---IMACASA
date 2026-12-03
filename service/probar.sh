@@ -17,5 +17,11 @@ check "GET /info con credenciales" 200 "$(curl -s -o /dev/null -w '%{http_code}'
 check "GET /docs (no debe existir)" 404 "$(curl -s -o /dev/null -w '%{http_code}' "$URL/docs")"
 check "GET /openapi.json (no debe existir)" 404 "$(curl -s -o /dev/null -w '%{http_code}' "$URL/openapi.json")"
 
+DIR="$(cd "$(dirname "$0")" && pwd)"
+check "POST /predict sin credenciales" 401 "$(curl -s -o /dev/null -w '%{http_code}' -F "file=@$DIR/samples/machete_ok.jpg" "$URL/predict")"
+check "POST /predict machete OK" 200 "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER:$PASS" -F "file=@$DIR/samples/machete_ok.jpg" "$URL/predict")"
+check "POST /predict machete con defecto" 200 "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER:$PASS" -F "file=@$DIR/samples/machete_defecto_sintetico.jpg" "$URL/predict")"
+
 echo; echo "JSON de /info:"; curl -s -u "$USER:$PASS" "$URL/info"; echo
+echo; echo "JSON de /predict (machete con defecto):"; curl -s -u "$USER:$PASS" -F "file=@$DIR/samples/machete_defecto_sintetico.jpg" "$URL/predict"; echo
 [ $fallos -eq 0 ] && echo "Todo listo para la prueba en vivo." || { echo "$fallos prueba(s) fallaron."; exit 1; }
