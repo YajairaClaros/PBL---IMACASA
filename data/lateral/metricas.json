@@ -1,0 +1,87 @@
+{
+  "fecha": "2026-12-03",
+  "metodo": "levantamiento (sube_p95) x 0.490 mm/px > 1.0 mm; sin entrenamiento",
+  "fotos": 86,
+  "dobladas": 43,
+  "rectas": 43,
+  "tandas": 10,
+  "accuracy": 1.0,
+  "recall_doblado": 1.0,
+  "precision_doblado": 1.0,
+  "matriz": {
+    "doblado_ok": 43,
+    "doblado_como_recto": 0,
+    "recto_como_doblado": 0,
+    "recto_ok": 43
+  },
+  "rango_mm": {
+    "recto_max": 0.92,
+    "doblado_min": 1.41
+  },
+  "por_tanda": {
+    "t0499": {
+      "etiqueta": "recto",
+      "fotos": 3,
+      "aciertos": 3
+    },
+    "t0502": {
+      "etiqueta": "recto",
+      "fotos": 10,
+      "aciertos": 10
+    },
+    "t0512": {
+      "etiqueta": "recto",
+      "fotos": 10,
+      "aciertos": 10
+    },
+    "t0522": {
+      "etiqueta": "doblado",
+      "fotos": 10,
+      "aciertos": 10
+    },
+    "t0562": {
+      "etiqueta": "doblado",
+      "fotos": 10,
+      "aciertos": 10
+    },
+    "t0572": {
+      "etiqueta": "recto",
+      "fotos": 10,
+      "aciertos": 10
+    },
+    "t0592": {
+      "etiqueta": "doblado",
+      "fotos": 10,
+      "aciertos": 10
+    },
+    "t0602": {
+      "etiqueta": "doblado",
+      "fotos": 10,
+      "aciertos": 10
+    },
+    "t0612": {
+      "etiqueta": "recto",
+      "fotos": 10,
+      "aciertos": 10
+    },
+    "t0632": {
+      "etiqueta": "doblado",
+      "fotos": 3,
+      "aciertos": 3
+    }
+  },
+  "accuracy_si_la_escala_cambia": {
+    "-20%": 1.0,
+    "-10%": 1.0,
+    "+10%": 0.965,
+    "+20%": 0.907
+  },
+  "ondulado_mediana_mm": {
+    "recto": 5.01,
+    "doblado": 5.92
+  },
+  "ondulado_nota": "el ruido del trazo en hojas rectas supera el límite de 0.5 mm: no medible con esta captura",
+  "excluidas_dudoso": 50,
+  "no_medibles": 0,
+  "advertencia": "la escala es estimada y el rasgo se eligió mirando estas mismas fotos; falta validar con piezas medidas con galga (CP1 §4: 30 piezas, estudio R&R)"
+}

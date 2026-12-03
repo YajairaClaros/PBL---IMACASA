@@ -1,0 +1,54 @@
+{
+  "version": "superficie-patchcore-v0.2",
+  "entrenado": "2026-12-03",
+  "metodo": "PatchCore (ResNet-18 ImageNet, layer2+layer3, coreset greedy) sobre recortes de hojas buenas",
+  "hojas_buenas": 9,
+  "fotos": 6,
+  "banco_parches": 2500,
+  "umbrales": {
+    "anomalia": 3.31
+  },
+  "validacion": {
+    "esquema": "dejando fuera una foto a la vez",
+    "buenas_ok": "9/9",
+    "anomalia_max_buenas": {
+      "DSC00437_h1.jpg": 2.826,
+      "DSC00438_h1.jpg": 2.87,
+      "DSC00443_h2.jpg": 2.429,
+      "DSC00443_h3.jpg": 2.384,
+      "DSC00445_h1.jpg": 2.529,
+      "DSC00454_h1.jpg": 3.211,
+      "DSC00454_h2.jpg": 2.597,
+      "DSC00454_h3.jpg": 3.013,
+      "DSC00455_h1.jpg": 2.789
+    },
+    "sinteticos": {
+      "poros": {
+        "casos": 9,
+        "detectado": 9,
+        "tipo_correcto": 9
+      },
+      "golpes": {
+        "casos": 9,
+        "detectado": 9,
+        "tipo_correcto": 9
+      },
+      "huellas": {
+        "casos": 9,
+        "detectado": 8,
+        "tipo_correcto": 8
+      },
+      "quemada": {
+        "casos": 9,
+        "detectado": 9,
+        "tipo_correcto": 9
+      },
+      "pulido": {
+        "casos": 9,
+        "detectado": 8,
+        "tipo_correcto": 8
+      }
+    },
+    "nota": "los defectos son sintéticos: no hay fotos reales de piezas con defecto de superficie"
+  }
+}

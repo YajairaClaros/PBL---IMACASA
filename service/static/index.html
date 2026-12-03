@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inspección de rectitud · Enderezado</title>
+<title>Inspección PC08 · Enderezado</title>
 <style>
   :root {
     --bg: #f4f5f7; --card: #ffffff; --ink: #1c2230; --muted: #5d6677; --line: #dde1e8;
@@ -24,7 +24,7 @@
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
   h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
   label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
-  input[type=text], input[type=password] { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); }
+  input[type=text], input[type=password], select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); }
   button { cursor: pointer; border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 600; font-size: 14px; }
   .primary { background: var(--accent); color: #fff; width: 100%; margin-top: 12px; }
   .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 26px 12px; text-align: center; color: var(--muted); cursor: pointer; }
@@ -55,8 +55,8 @@
 <body>
 <header>
   <div>
-    <h1>Inspección de rectitud · Enderezado</h1>
-    <small id="meta">IMACASA · PC08 Enderezado · Grupo Maíz · modo (b): veredicto + ubicación</small>
+    <h1>Inspección PC08 · Enderezado</h1>
+    <small id="meta">IMACASA · PC08 Enderezado · Grupo Maíz · 8 puntos de inspección: veredicto, tipo y ubicación</small>
   </div>
   <small id="health">verificando servicio…</small>
 </header>
@@ -75,7 +75,13 @@
       <h2>Pieza a inspeccionar</h2>
       <div class="drop" id="drop">Toque para tomar o elegir una foto<br><span class="muted">o arrastre la imagen aquí</span></div>
       <input id="file" type="file" accept="image/*" capture="environment" hidden>
-      <p class="muted">Foto desde arriba, hoja completa en cuadro, sobre fondo uniforme.</p>
+      <label for="vista">Vista</label>
+      <select id="vista">
+        <option value="superior">Superior: defectos de superficie (recorte de solo la hoja)</option>
+        <option value="lateral">Lateral: torcido en mm (foto a ras de la mesa)</option>
+        <option value="rectitud">Rectitud: flecha del lomo (modelo anterior)</option>
+      </select>
+      <p class="muted" id="vistaAyuda">Recorte de solo la hoja, en horizontal (como los del dashboard).</p>
       <div class="err" id="capErr"></div>
       <div id="samplesBox" class="hidden">
         <label>O probar con una imagen de ejemplo</label>
@@ -98,15 +104,15 @@
       <h2>Resultado</h2>
       <div class="verdict" id="verdict">—</div>
       <div class="stats">
-        <div class="stat"><b id="rDev">—</b><span>flecha del lomo</span></div>
+        <div class="stat"><b id="rDev">—</b><span>puntos con defecto</span></div>
         <div class="stat"><b id="rConf">—</b><span>confianza</span></div>
         <div class="stat"><b id="rMs">—</b><span>tiempo</span></div>
       </div>
       <img id="preview" alt="Pieza con contorno, lomo y zona torcida marcada">
-      <p class="muted">Cian: contorno de la hoja · magenta: lomo medido · verde: recta ideal · rojo: zona torcida.</p>
+      <table id="puntos"></table>
       <div class="qa">
-        <button data-v="OK">QA: está recta</button>
-        <button data-v="DEFECTO">QA: está torcida</button>
+        <button data-v="OK">QA: pieza OK</button>
+        <button data-v="DEFECTO">QA: tiene defecto</button>
       </div>
       <div class="muted" id="qaMsg"></div>
       <details><summary class="muted">Respuesta JSON de /predict</summary><pre id="json"></pre></details>
@@ -114,7 +120,7 @@
 
     <div class="card hidden" id="histCard" style="margin-top:16px">
       <h2>Historial</h2>
-      <table><thead><tr><th>Hora</th><th>Archivo</th><th>Modelo</th><th>Flecha</th><th>QA</th></tr></thead><tbody id="hist"></tbody></table>
+      <table><thead><tr><th>Hora</th><th>Archivo</th><th>Veredicto</th><th>Defectos</th><th>QA</th></tr></thead><tbody id="hist"></tbody></table>
     </div>
   </section>
 </main>
@@ -133,7 +139,7 @@ $('loginBtn').onclick = async () => {
   if (!r.ok) { $('loginErr').textContent = 'Usuario o contraseña incorrectos'; return; }
   const info = await r.json();
   auth = token;
-  $('meta').textContent = `IMACASA · ${info.estacion} · modelo ${info.modelo.nombre} · umbral ${info.modelo.umbral_pct} %`;
+  $('meta').textContent = `IMACASA · ${info.estacion} · ${info.equipo} · versión ${info.version}`;
   ['loginCard'].forEach(id => $(id).classList.add('hidden'));
   ['capCard', 'shiftCard'].forEach(id => $(id).classList.remove('hidden'));
   loadSamples();
@@ -151,6 +157,7 @@ async function loadSamples() {
     b.textContent = n.replace(/\.(jpe?g|png)$/i, '').replace(/_/g, ' ');
     b.onclick = async () => {
       const img = await fetch('/samples/' + encodeURIComponent(n), { headers: { Authorization: auth } });
+      $('vista').value = n.startsWith('lateral') ? 'lateral' : n.startsWith('machete') ? 'rectitud' : 'superior'; ayuda();
       send(new File([await img.blob()], n, { type: 'image/jpeg' }));
     };
     $('samples').appendChild(b);
@@ -169,7 +176,7 @@ async function send(file) {
   $('capErr').textContent = ''; drop.textContent = 'Analizando…';
   const fd = new FormData(); fd.append('file', file);
   try {
-    const r = await fetch('/predict?annotated=true', { method: 'POST', headers: { Authorization: auth }, body: fd });
+    const r = await fetch('/predict?annotated=true&vista=' + $('vista').value, { method: 'POST', headers: { Authorization: auth }, body: fd });
     const j = await r.json();
     if (!r.ok) throw new Error(j.detail || r.statusText);
     show(j, file.name);
@@ -183,12 +190,17 @@ async function send(file) {
 function show(j, name) {
   $('resCard').classList.remove('hidden'); $('histCard').classList.remove('hidden');
   const v = $('verdict'); v.textContent = j.verdict; v.className = 'verdict ' + j.verdict;
-  $('rDev').textContent = j.deviation_pct.toFixed(2) + ' %';
+  const pts = Object.entries(j.puntos || {});
+  const malos = pts.filter(([, p]) => p.estado === 'defecto').map(([, p]) => p.nombre);
+  $('rDev').textContent = malos.length + ' / ' + pts.length;
+  $('puntos').innerHTML = '<tr><th>Punto</th><th>Estado</th><th>Valor</th></tr>' + pts.map(([, p]) =>
+    `<tr><td>${esc(p.nombre)}</td><td><span class="tag ${p.estado === 'defecto' ? 'DEFECTO' : p.estado === 'ok' ? 'OK' : ''}">${p.estado}</span></td>
+     <td>${p.valor ?? '—'} ${p.unidad ? esc(p.unidad) : ''}</td></tr>`).join('');
   $('rConf').textContent = Math.round(j.confidence * 100) + ' %';
   $('rMs').textContent = Math.round(j.inference_ms) + ' ms';
   $('preview').src = 'data:image/jpeg;base64,' + j.annotated_jpeg_b64; $('preview').style.display = 'block';
   const shown = { ...j }; delete shown.annotated_jpeg_b64; $('json').textContent = JSON.stringify(shown, null, 2);
-  current = { id: j.request_id, time: new Date().toLocaleTimeString(), name, verdict: j.verdict, dev: j.deviation_pct, qa: null };
+  current = { id: j.request_id, time: new Date().toLocaleTimeString(), name, verdict: j.verdict, defectos: malos.join(', ') || '—', qa: null };
   history.unshift(current);
   document.querySelectorAll('.qa button').forEach(b => b.classList.remove('sel'));
   $('qaMsg').textContent = '¿El veredicto es correcto? Su respuesta se usa para reentrenar.';
@@ -208,13 +220,18 @@ document.querySelectorAll('.qa button').forEach(b => b.onclick = async () => {
 
 function render() {
   $('hist').innerHTML = history.map(h => `<tr><td>${h.time}</td><td>${esc(h.name)}</td>
-    <td class="tag ${h.verdict}">${h.verdict}</td><td>${h.dev.toFixed(2)} %</td>
+    <td class="tag ${h.verdict}">${h.verdict}</td><td>${esc(h.defectos)}</td>
     <td>${h.qa ? `<span class="tag ${h.qa}">${h.qa}</span>` : '—'}</td></tr>`).join('');
   $('sN').textContent = history.length;
   $('sD').textContent = Math.round(100 * history.filter(h => h.verdict === 'DEFECTO').length / history.length) + ' %';
   $('sQ').textContent = history.filter(h => h.qa).length;
 }
-const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function ayuda() {
+  $('vistaAyuda').textContent = { superior: 'Recorte de solo la hoja, en horizontal (como los del dashboard).',
+    lateral: 'Foto a ras de la mesa (o la franja hoja-mesa ya recortada).', rectitud: 'Foto desde arriba, hoja completa.' }[$('vista').value];
+}
+$('vista').onchange = ayuda;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 </script>
 </body>
 </html>

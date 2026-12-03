@@ -19,9 +19,19 @@ check "GET /openapi.json (no debe existir)" 404 "$(curl -s -o /dev/null -w '%{ht
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 check "POST /predict sin credenciales" 401 "$(curl -s -o /dev/null -w '%{http_code}' -F "file=@$DIR/samples/machete_ok.jpg" "$URL/predict")"
-check "POST /predict machete OK" 200 "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER:$PASS" -F "file=@$DIR/samples/machete_ok.jpg" "$URL/predict")"
-check "POST /predict machete con defecto" 200 "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER:$PASS" -F "file=@$DIR/samples/machete_defecto_sintetico.jpg" "$URL/predict")"
+check "POST /predict recorte OK" 200 "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER:$PASS" -F "file=@$DIR/samples/sup_mesa_03.jpg" "$URL/predict")"
+check "POST /predict recorte con golpe" 200 "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER:$PASS" -F "file=@$DIR/samples/sup_golpes_sintetico.jpg" "$URL/predict")"
+
+veredicto() {  # archivo, vista
+  curl -s -u "$USER:$PASS" -F "file=@$DIR/samples/$1" "$URL/predict?vista=$2" | grep -o '"verdict":"[A-Z]*"' | cut -d'"' -f4
+}
+check "vista superior: recorte OK" OK "$(veredicto sup_mesa_03.jpg superior)"
+for d in golpes huellas poros pulido quemada; do
+  check "vista superior: $d (sintetico)" DEFECTO "$(veredicto sup_${d}_sintetico.jpg superior)"
+done
+check "vista lateral: hoja recta" OK "$(veredicto lateral_recto.jpg lateral)"
+check "vista lateral: hoja doblada" DEFECTO "$(veredicto lateral_doblado.jpg lateral)"
 
 echo; echo "JSON de /info:"; curl -s -u "$USER:$PASS" "$URL/info"; echo
-echo; echo "JSON de /predict (machete con defecto):"; curl -s -u "$USER:$PASS" -F "file=@$DIR/samples/machete_defecto_sintetico.jpg" "$URL/predict"; echo
+echo; echo "JSON de /predict (golpes, vista superior):"; curl -s -u "$USER:$PASS" -F "file=@$DIR/samples/sup_golpes_sintetico.jpg" "$URL/predict"; echo
 [ $fallos -eq 0 ] && echo "Todo listo para la prueba en vivo." || { echo "$fallos prueba(s) fallaron."; exit 1; }

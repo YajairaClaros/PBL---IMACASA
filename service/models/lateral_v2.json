@@ -1,0 +1,18 @@
+{
+  "mm_por_px": 0.4904,
+  "limite_torcido_mm": 1.0,
+  "limite_ondulado_mm": 0.5,
+  "rasgo": "sube_p95",
+  "meta": {
+    "version": "lateral-mm-v2",
+    "validado": "2026-12-03",
+    "fotos": 86,
+    "tandas": 10,
+    "accuracy": 1.0,
+    "rango_mm": {
+      "recto_max": 0.92,
+      "doblado_min": 1.41
+    },
+    "escala": "estimada: hoja visible ~1140 px = 22 in (559 mm)"
+  }
+}

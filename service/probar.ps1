@@ -28,9 +28,20 @@ function Predict($archivo, $user = $null, $pass = $null) {
   return (& curl.exe @curlArgs "$Url/predict")
 }
 Check "POST /predict sin credenciales" 401 (Predict 'machete_ok.jpg')
-Check "POST /predict machete OK" 200 (Predict 'machete_ok.jpg' $Usuario $Clave)
-Check "POST /predict machete con defecto" 200 (Predict 'machete_defecto_sintetico.jpg' $Usuario $Clave)
+Check "POST /predict recorte OK" 200 (Predict 'sup_mesa_03.jpg' $Usuario $Clave)
+Check "POST /predict recorte con golpe" 200 (Predict 'sup_golpes_sintetico.jpg' $Usuario $Clave)
+
+function Veredicto($archivo, $vista) {
+  $j = & curl.exe -s -u "${Usuario}:${Clave}" -F "file=@$PSScriptRoot\samples\$archivo" "$Url/predict?vista=$vista"
+  try { return ($j | ConvertFrom-Json).verdict } catch { return "error" }
+}
+Check "vista superior: recorte OK" 'OK' (Veredicto 'sup_mesa_03.jpg' 'superior')
+foreach ($d in 'golpes', 'huellas', 'poros', 'pulido', 'quemada') {
+  Check "vista superior: $d (sintetico)" 'DEFECTO' (Veredicto "sup_${d}_sintetico.jpg" 'superior')
+}
+Check "vista lateral: hoja recta" 'OK' (Veredicto 'lateral_recto.jpg' 'lateral')
+Check "vista lateral: hoja doblada" 'DEFECTO' (Veredicto 'lateral_doblado.jpg' 'lateral')
 
 Write-Host "`nJSON de /info:"; & curl.exe -s -u "${Usuario}:${Clave}" "$Url/info"; Write-Host ""
-Write-Host "`nJSON de /predict (machete con defecto):"; & curl.exe -s -u "${Usuario}:${Clave}" -F "file=@$PSScriptRoot\samples\machete_defecto_sintetico.jpg" "$Url/predict"; Write-Host ""
+Write-Host "`nJSON de /predict (golpes, vista superior):"; & curl.exe -s -u "${Usuario}:${Clave}" -F "file=@$PSScriptRoot\samples\sup_golpes_sintetico.jpg" "$Url/predict"; Write-Host ""
 if ($fallos -eq 0) { Write-Host "Todo listo para la prueba en vivo." -ForegroundColor Green } else { Write-Host "$fallos prueba(s) fallaron." -ForegroundColor Red; exit 1 }

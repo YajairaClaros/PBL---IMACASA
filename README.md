@@ -2,14 +2,17 @@
 
 Inspección visual asistida por IA en la estación de enderezado. Foco: curvatura máxima de 1 mm.
 
-**Alcance declarado: modo (b), detección + localización.** El servicio recibe la foto de una hoja y responde OK/DEFECTO con una caja sobre el tramo donde la hoja se tuerce.
+**Alcance declarado: modo (c), tipo de defecto + ubicación**, con dos vistas de cámara:
+
+- **Vista superior** (`?vista=superior`, por defecto). Revisa los 8 puntos de PC08 (torcido, ondulado del lomo, enconchado, golpes, huellas, poros, mal pulido, hoja quemada) y devuelve una caja por cada marca encontrada.
+- **Vista lateral** (`?vista=lateral`). Decide si la hoja asienta sobre la mesa o se levanta (torcido) y marca el tramo levantado. Modo (b). Validada en 136 fotos reales: **86 %** dejando fuera un machete completo.
 
 | | |
 |---|---|
-| Servicio | `service/` — FastAPI en Docker, `/health`, `/info`, `/predict` (+ interfaz en `/`) |
+| Servicio | `service/`: FastAPI en Docker, `/health`, `/info`, `/predict` (+ interfaz en `/`) |
 | Túnel | ngrok con dominio fijo (`service/iniciar.ps1`, ver [`docs/GUIA_TUNEL.md`](docs/GUIA_TUNEL.md)) |
 | Imágenes para la prueba en vivo | [`service/samples/`](service/samples) |
-| Modelo y resultados | [`docs/02_modelo_rectitud.md`](docs/02_modelo_rectitud.md) · notebook [`notebooks/01_modelo_base_rectitud.ipynb`](notebooks/01_modelo_base_rectitud.ipynb) |
+| Modelos y resultados | [`docs/04_modelos_vista_superior_y_lateral.md`](docs/04_modelos_vista_superior_y_lateral.md) · modelo anterior: [`docs/02_modelo_rectitud.md`](docs/02_modelo_rectitud.md) |
 | MLOps y plan (lo implementado y lo que queda como plan) | [Cobertura de la rúbrica](#cobertura-de-la-rúbrica) · [`docs/03_mlops_y_plan.md`](docs/03_mlops_y_plan.md) |
 
 ## Prueba en vivo
@@ -18,31 +21,44 @@ Inspección visual asistida por IA en la estación de enderezado. Foco: curvatur
 curl -i https://<dominio-ngrok>/health                                                    # 200
 curl -i https://<dominio-ngrok>/info                                                      # 401
 curl -i -u imacasa:<clave> https://<dominio-ngrok>/info                                   # 200 + JSON
+# vista superior (8 puntos)
 curl -i -u imacasa:<clave> -F "file=@service/samples/machete_ok.jpg" https://<dominio-ngrok>/predict
-curl -i -u imacasa:<clave> -F "file=@service/samples/machete_defecto_sintetico.jpg" https://<dominio-ngrok>/predict
+curl -i -u imacasa:<clave> -F "file=@service/samples/sup_golpes_sintetico.jpg" https://<dominio-ngrok>/predict
+# vista lateral (¿asienta sobre la mesa?)
+curl -i -u imacasa:<clave> -F "file=@service/samples/lateral_recto.jpg" "https://<dominio-ngrok>/predict?vista=lateral"
+curl -i -u imacasa:<clave> -F "file=@service/samples/lateral_doblado.jpg" "https://<dominio-ngrok>/predict?vista=lateral"
 ```
 
-Respuesta de `/predict` (machete con defecto):
+Respuesta de la vista superior (resumida; `puntos` trae los 8 con su estado):
 
 ```json
-{"verdict":"DEFECTO","confidence":0.817,"mode":"b",
- "detections":[{"bbox":[393,237,599,547],"score":0.817}],
- "image_size":[1280,960],"inference_ms":205.8,
- "deviation_pct":1.523,"request_id":"468d8e3191c8","model_version":"rectitud-u2net-v0.1"}
+{"verdict":"DEFECTO","confidence":0.95,"mode":"c",
+ "detections":[{"bbox":[940,238,28,26],"score":0.95,"label":"golpes"}],
+ "image_size":[1280,960],"inference_ms":315.4,
+ "puntos":{"golpes":{"nombre":"Golpes","estado":"defecto","valor":2,"unidad":"marcas"}, "...": "..."},
+ "vista":"superior","request_id":"…","model_version":"superficie-v0.1"}
 ```
 
-`service/probar.ps1` / `probar.sh` corren todas estas pruebas (incluido `/predict`) contra cualquier URL.
+`service/probar.ps1` / `probar.sh` corren todas estas pruebas contra cualquier URL y revisan que cada ejemplo dé el veredicto esperado.
 
-| OK | DEFECTO (curva sintética de 3 %) | Falla (hoja cortada por el borde) |
-|---|---|---|
-| ![ok](docs/img/ejemplo_ok.jpg) | ![defecto](docs/img/ejemplo_defecto.jpg) | ![falla](docs/img/ejemplo_falla.jpg) |
+### Ejemplos en `service/samples/`
+
+| Archivo | Vista | Esperado | Origen |
+|---|---|---|---|
+| `machete_ok.jpg`, `machete_ok_2.jpg` | superior | OK | Foto real del proceso |
+| `sup_poros_sintetico.jpg`, `sup_golpes_…`, `sup_huellas_…`, `sup_pulido_…`, `sup_quemada_…`, `sup_ondulado_…` | superior | DEFECTO en ese punto | **Sintético**: defecto dibujado sobre una hoja real ([`scripts/12`](scripts/12_generar_samples_superficie.py)) |
+| `lateral_recto.jpg` | lateral | OK | Foto real (franja hoja-mesa) |
+| `lateral_doblado.jpg` | lateral | DEFECTO | Foto real (franja hoja-mesa) |
+| `machete_defecto_sintetico.jpg` | rectitud | DEFECTO | Curva sintética (modelo anterior) |
+
+No había fotos reales de golpes, poros, etc., así que esos ejemplos son sintéticos y así se declaran. Detalle y limitaciones en `docs/04`.
 
 ## Cobertura de la rúbrica
 
 | Componente (pts) | Implementado en el repo | Documentado como plan |
 |---|---|---|
-| Servicio en Docker (20) | `service/`: `/health`, `/info` y `/predict` con el contrato, auth Basic, túnel ngrok, 12 pruebas del contrato | — |
-| Demo del modelo (15) | Pipeline preproceso → segmentación → medición → respuesta; modo (b) justificado; ejemplos OK, DEFECTO y falla | Siguientes pasos del modelo en `docs/02` |
+| Servicio en Docker (20) | `service/`: `/health`, `/info` y `/predict` con el contrato, auth Basic, túnel ngrok, 21 pruebas del contrato | — |
+| Demo del modelo (15) | Dos modelos: vista superior con los 8 puntos (modo c) y vista lateral validada dejando fuera un machete (86 %, modo b); ejemplos OK y DEFECTO por punto | Detector entrenado por tipo de defecto con datos de cabina en `docs/04` |
 | MLOps (20) | CI en GitHub Actions (linter, pruebas, imagen Docker, prueba de humo del contenedor, publicación en GHCR); versión de modelo y datos en `/info` y en cada respuesta; log por pieza; confirmación de QA (`/feedback`) | DVC + MLflow, política de reentrenamiento, compuerta champion/challenger, rollback y monitoreo en `docs/03` |
 | Plan a 6 meses (15) | — | Fases, hardware con costos, qué aporta IMACASA, riesgos en `docs/03` |
 | Esquema en planta (10) | Interfaz de inspección (`/`) que usaría QA en la cabina | Bosquejo de la cabina en `docs/03` |
@@ -105,6 +121,20 @@ python scripts/03_recortar_pilas.py --src data/raw/visita_2026-11 --out data/rec
 ```
 
 Las cajas de recorte están en `CAJAS` dentro del script. `data/recortes/recortes.csv` trae nitidez, `duplicado_de` y la columna `usar`.
+
+## Modelos de vista lateral y superior (scripts 07–12)
+
+```bash
+# lateral: recortar la franja hoja-mesa, etiquetar, entrenar, predecir
+python scripts/07_recortar_franja_mesa.py "<ENDEREZADO/Entrenamiendo>" data/lateral/recortes
+python scripts/08_etiquetar_lateral.py            # http://localhost:8765, teclas R / D / X
+python scripts/09_entrenar_lateral.py             # -> service/models/lateral_v1.json + data/lateral/metricas.json
+python scripts/10_predecir_lateral.py <foto o carpeta>
+
+# superior: calibrar la normalidad y regenerar los ejemplos sintéticos
+python scripts/11_calibrar_superficie.py "<ENDEREZADO/Proceso>"   # -> service/models/superficie_v1.json
+python scripts/12_generar_samples_superficie.py
+```
 
 ## Datasets de Kaggle
 
