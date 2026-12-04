@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 250" font-family="Liberation Sans, Arial, sans-serif" font-size="12">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <rect width="960" height="250" fill="#fff"/>
+  <g font-weight="bold" font-size="13">
+    <text x="10" y="18">Entrada</text><text x="200" y="18">Preproceso</text><text x="410" y="18">Modelo</text><text x="620" y="18">Postproceso</text><text x="830" y="18">Respuesta</text>
+  </g>
+  <!-- superior -->
+  <text x="10" y="44" font-weight="bold" fill="#1f4e79">Vista superior · modo (c)</text>
+  <g fill="#fff" stroke="#1f4e79">
+    <rect x="10" y="54" width="160" height="72" rx="5"/><rect x="200" y="54" width="180" height="72" rx="5"/>
+    <rect x="410" y="54" width="180" height="72" rx="5"/><rect x="620" y="54" width="180" height="72" rx="5"/><rect x="830" y="54" width="120" height="72" rx="5"/>
+  </g>
+  <g>
+    <text x="20" y="74">Recorte de solo la</text><text x="20" y="90">hoja, horizontal</text><text x="20" y="106" font-size="11">proporción &lt; 2.5:1</text><text x="20" y="120" font-size="11">→ 422 (pide recorte)</text>
+    <text x="210" y="74">Escala a 320 px de alto</text><text x="210" y="90">Normalización ImageNet</text><text x="210" y="106" font-size="11">ignora 10 % arriba y abajo</text><text x="210" y="120" font-size="11">(borde de la mesa)</text>
+    <text x="420" y="74">ResNet-18 preentrenada</text><text x="420" y="90">(ONNX, layer2 + layer3)</text><text x="420" y="106" font-size="11">distancia al vecino más</text><text x="420" y="120" font-size="11">cercano: banco de 2 500</text>
+    <text x="630" y="74">Mapa de anomalía; pico</text><text x="630" y="90">&gt; 3.31 → DEFECTO</text><text x="630" y="106" font-size="11">tipo por forma y brillo;</text><text x="630" y="120" font-size="11">quemada por color Lab</text>
+    <text x="840" y="74">verdict,</text><text x="840" y="90">confidence,</text><text x="840" y="106" font-size="11">detections[bbox,</text><text x="840" y="120" font-size="11">score, label]</text>
+  </g>
+  <g stroke="#333"><line x1="170" y1="90" x2="198" y2="90" marker-end="url(#a)"/><line x1="380" y1="90" x2="408" y2="90" marker-end="url(#a)"/><line x1="590" y1="90" x2="618" y2="90" marker-end="url(#a)"/><line x1="800" y1="90" x2="828" y2="90" marker-end="url(#a)"/></g>
+
+  <!-- lateral -->
+  <text x="10" y="156" font-weight="bold" fill="#8a3b12">Vista lateral · modo (b)</text>
+  <g fill="#fff" stroke="#8a3b12">
+    <rect x="10" y="166" width="160" height="72" rx="5"/><rect x="200" y="166" width="180" height="72" rx="5"/>
+    <rect x="410" y="166" width="180" height="72" rx="5"/><rect x="620" y="166" width="180" height="72" rx="5"/><rect x="830" y="166" width="120" height="72" rx="5"/>
+  </g>
+  <g>
+    <text x="20" y="186">Foto a ras de la</text><text x="20" y="202">mesa (o franja</text><text x="20" y="218">hoja-mesa)</text>
+    <text x="210" y="186">Recorta la franja en el</text><text x="210" y="202">borde horizontal más</text><text x="210" y="218">fuerte (55–75 % de alto)</text>
+    <text x="420" y="186">Borde de hoja y de riel</text><text x="420" y="202">por columna; recta</text><text x="420" y="218">robusta (RANSAC)</text><text x="420" y="232" font-size="11">sin entrenamiento</text>
+    <text x="630" y="186">p95 de la separación</text><text x="630" y="202">× 0.49 mm/px</text><text x="630" y="218">&gt; 1.0 mm → DEFECTO</text><text x="630" y="232" font-size="11">caja = tramo levantado</text>
+    <text x="840" y="186">verdict,</text><text x="840" y="202">detections[bbox],</text><text x="840" y="218" font-size="11">puntos.torcido</text><text x="840" y="232" font-size="11">en mm</text>
+  </g>
+  <g stroke="#333"><line x1="170" y1="202" x2="198" y2="202" marker-end="url(#a)"/><line x1="380" y1="202" x2="408" y2="202" marker-end="url(#a)"/><line x1="590" y1="202" x2="618" y2="202" marker-end="url(#a)"/><line x1="800" y1="202" x2="828" y2="202" marker-end="url(#a)"/></g>
+</svg>

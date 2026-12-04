@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="Liberation Sans, Arial, sans-serif" font-size="12">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+    <g id="cuadrante">
+      <!-- zona de captura -->
+      <rect x="-155" y="-158" width="140" height="40" fill="#e8f3ea" stroke="#2e7d32"/>
+      <path d="M-145,-140 L-40,-143 Q-24,-140 -40,-133 L-145,-134 Z" fill="#c9ced6" stroke="#555" stroke-width="0.8"/>
+      <rect x="-160" y="-163" width="150" height="50" fill="none" stroke="#1f4e79" stroke-dasharray="4,3"/>
+      <!-- camara lateral y contraluz -->
+      <rect x="-12" y="-145" width="9" height="14" fill="#8a3b12"/>
+      <rect x="-168" y="-150" width="5" height="24" fill="#f3d36b" stroke="#a88a1f"/>
+      <!-- lote -->
+      <rect x="-155" y="-100" width="140" height="42" fill="#f6f6f6" stroke="#777"/>
+      <g stroke="#666" stroke-width="2"><line x1="-145" y1="-90" x2="-30" y2="-91"/><line x1="-145" y1="-82" x2="-30" y2="-83"/><line x1="-145" y1="-74" x2="-30" y2="-75"/><line x1="-145" y1="-66" x2="-30" y2="-67"/></g>
+      <!-- pantalla -->
+      <rect x="-70" y="-36" width="50" height="12" fill="#1f4e79"/>
+      <!-- operario, pedal, mordaza -->
+      <circle cx="-85" cy="-196" r="13" fill="#fff" stroke="#333" stroke-width="1.5"/>
+      <rect x="-52" y="-206" width="16" height="10" fill="#555"/>
+      <rect x="-212" y="-155" width="34" height="30" fill="#ddd" stroke="#333"/>
+    </g>
+  </defs>
+  <rect width="1000" height="560" fill="#fff"/>
+  <text x="20" y="24" font-weight="bold" font-size="14">(a) Vista en planta: mesa de cuatro puestos</text>
+  <text x="560" y="24" font-weight="bold" font-size="14">(b) Elevación de un puesto</text>
+
+  <g transform="translate(340,285) scale(0.8)">
+    <rect x="-170" y="-170" width="340" height="340" fill="#fafafa" stroke="#333" stroke-width="2"/>
+    <line x1="0" y1="-170" x2="0" y2="170" stroke="#333" stroke-width="5"/>
+    <line x1="-170" y1="0" x2="170" y2="0" stroke="#333" stroke-width="5"/>
+    <use href="#cuadrante"/>
+    <use href="#cuadrante" transform="rotate(90)"/>
+    <use href="#cuadrante" transform="rotate(180)"/>
+    <use href="#cuadrante" transform="rotate(270)"/>
+    <rect x="-22" y="-12" width="44" height="24" rx="3" fill="#fff7ec" stroke="#b8651b"/>
+    <text x="0" y="4" text-anchor="middle" font-size="10">edge</text>
+  </g>
+  <!-- etiquetas del cuadrante superior izquierdo -->
+  <g font-size="11">
+    <text x="20" y="104">Operario</text><line x1="70" y1="102" x2="258" y2="126" stroke="#333" marker-end="url(#a)"/>
+    <text x="200" y="76">Disparo (pedal o botón)</text><line x1="262" y1="80" x2="302" y2="116" stroke="#333" marker-end="url(#a)"/>
+    <text x="20" y="160">Mordaza de</text><text x="20" y="173">enderezado</text><line x1="84" y1="168" x2="166" y2="172" stroke="#333" marker-end="url(#a)"/>
+    <text x="20" y="206">Zona de captura</text><text x="20" y="219">(campo de la cámara</text><text x="20" y="232">superior, punteado)</text><line x1="112" y1="214" x2="226" y2="184" stroke="#333" marker-end="url(#a)"/>
+    <text x="20" y="262">Contraluz</text><line x1="74" y1="258" x2="204" y2="180" stroke="#333" marker-end="url(#a)"/>
+    <text x="20" y="290">Lote del operario</text><line x1="116" y1="286" x2="220" y2="230" stroke="#333" marker-end="url(#a)"/>
+    <text x="20" y="320">Pantalla del puesto</text><line x1="124" y1="316" x2="282" y2="264" stroke="#333" marker-end="url(#a)"/>
+    <text x="372" y="92">Cámara lateral</text><line x1="392" y1="96" x2="334" y2="164" stroke="#333" marker-end="url(#a)"/>
+    <text x="20" y="500">Divisiones en cruz, como la mesa actual. Cada puesto tiene su propio</text>
+    <text x="20" y="514">conjunto de captura, así nadie espera a que otro libere la cámara.</text>
+    <text x="20" y="528">Las medidas finales se definen con un levantamiento en planta.</text>
+  </g>
+
+  <!-- elevacion -->
+  <g transform="translate(0,0)">
+    <line x1="560" y1="500" x2="990" y2="500" stroke="#333" stroke-width="2"/>
+    <rect x="610" y="398" width="330" height="10" fill="#bbb" stroke="#333"/>
+    <line x1="620" y1="408" x2="620" y2="500" stroke="#333" stroke-width="3"/><line x1="930" y1="408" x2="930" y2="500" stroke="#333" stroke-width="3"/>
+    <rect x="660" y="440" width="70" height="36" rx="3" fill="#fff7ec" stroke="#b8651b"/><text x="695" y="456" text-anchor="middle" font-size="10">nodo</text><text x="695" y="469" text-anchor="middle" font-size="10">edge</text>
+    <!-- machete -->
+    <path d="M660,397 L860,392 Q880,394 860,398 Z" fill="#9aa1ab" stroke="#333" stroke-width="0.8"/>
+    <!-- poste y viga -->
+    <rect x="950" y="140" width="8" height="360" fill="#777"/>
+    <rect x="740" y="140" width="218" height="8" fill="#777"/>
+    <rect x="752" y="148" width="22" height="26" fill="#1f4e79"/>
+    <path d="M712,200 Q763,150 814,200" fill="none" stroke="#999" stroke-width="3"/>
+    <line x1="763" y1="174" x2="660" y2="392" stroke="#1f4e79" stroke-dasharray="4,3"/>
+    <line x1="763" y1="174" x2="866" y2="392" stroke="#1f4e79" stroke-dasharray="4,3"/>
+    <!-- luz rasante -->
+    <rect x="636" y="372" width="30" height="8" fill="#f3d36b" stroke="#a88a1f" transform="rotate(-12 651 376)"/>
+    <!-- camara lateral y contraluz -->
+    <rect x="625" y="384" width="20" height="12" fill="#8a3b12"/>
+    <rect x="890" y="356" width="8" height="42" fill="#f3d36b" stroke="#a88a1f"/>
+    <!-- pantalla -->
+    <rect x="918" y="250" width="30" height="46" fill="#1f4e79"/>
+    <!-- operario -->
+    <circle cx="582" cy="290" r="14" fill="#fff" stroke="#333" stroke-width="1.5"/>
+    <line x1="582" y1="304" x2="582" y2="420" stroke="#333" stroke-width="2"/>
+    <line x1="582" y1="330" x2="640" y2="380" stroke="#333" stroke-width="2"/>
+    <line x1="582" y1="420" x2="570" y2="498" stroke="#333" stroke-width="2"/><line x1="582" y1="420" x2="600" y2="490" stroke="#333" stroke-width="2"/>
+    <rect x="596" y="490" width="22" height="9" fill="#555"/>
+  </g>
+  <g font-size="11">
+    <text x="790" y="132">Viga fija</text>
+    <text x="640" y="120">Cámara superior</text><line x1="700" y1="124" x2="750" y2="156" stroke="#333" marker-end="url(#a)"/>
+    <text x="640" y="232">Difusor (domo)</text><line x1="700" y1="226" x2="716" y2="200" stroke="#333" marker-end="url(#a)"/>
+    <text x="826" y="214">Pantalla a la altura de</text><text x="826" y="227">los ojos: OK / DEFECTO</text><text x="826" y="240">y zona marcada</text><line x1="900" y1="244" x2="920" y2="252" stroke="#333" marker-end="url(#a)"/>
+    <text x="866" y="340">Contraluz</text><line x1="892" y1="344" x2="894" y2="354" stroke="#333" marker-end="url(#a)"/>
+    <text x="640" y="346">Luz rasante</text><line x1="660" y1="350" x2="652" y2="368" stroke="#333" marker-end="url(#a)"/>
+    <text x="566" y="530">Pedal</text><line x1="592" y1="524" x2="604" y2="502" stroke="#333" marker-end="url(#a)"/>
+    <text x="650" y="528">Cámara lateral a ras de la mesa: mide cuánto</text><text x="650" y="542">se levanta la hoja (torcido, en mm)</text>
+    <line x1="664" y1="518" x2="636" y2="398" stroke="#333" marker-end="url(#a)"/>
+  </g>
+</svg>

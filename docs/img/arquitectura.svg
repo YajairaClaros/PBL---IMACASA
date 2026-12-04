@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="Liberation Sans, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="400" fill="#fff"/>
+
+  <!-- estaciones -->
+  <text x="20" y="22" font-weight="bold" font-size="14">Estaciones (nodo edge por estación)</text>
+  <g>
+    <rect x="20" y="36" width="380" height="108" rx="6" fill="#eef4fb" stroke="#1f4e79" stroke-width="2"/>
+    <text x="32" y="58" font-weight="bold">PC08 Enderezado (este equipo)</text>
+    <rect x="32" y="70" width="96" height="58" rx="4" fill="#fff" stroke="#555"/>
+    <text x="80" y="92" text-anchor="middle">Cámara</text><text x="80" y="108" text-anchor="middle">superior</text><text x="80" y="122" text-anchor="middle" font-size="11">+ lateral</text>
+    <rect x="148" y="70" width="130" height="58" rx="4" fill="#fff" stroke="#555"/>
+    <text x="213" y="90" text-anchor="middle">Nodo edge</text><text x="213" y="106" text-anchor="middle" font-size="11">Docker: /health /info</text><text x="213" y="120" text-anchor="middle" font-size="11">/predict /feedback</text>
+    <rect x="298" y="70" width="90" height="58" rx="4" fill="#fff" stroke="#555"/>
+    <text x="343" y="94" text-anchor="middle">Pantalla</text><text x="343" y="110" text-anchor="middle">del puesto</text>
+    <line x1="128" y1="99" x2="146" y2="99" stroke="#333" marker-end="url(#a)"/>
+    <line x1="278" y1="99" x2="296" y2="99" stroke="#333" marker-end="url(#a)"/>
+  </g>
+  <g>
+    <rect x="20" y="158" width="380" height="80" rx="6" fill="#f6f6f6" stroke="#777" stroke-width="1.5"/>
+    <text x="32" y="180" font-weight="bold">PC10 Montaje</text>
+    <text x="32" y="200" font-size="12">Misma imagen base, mismo contrato de API</text>
+    <text x="32" y="218" font-size="12">y mismo CI; modelo propio (p. ej. desfase de cacha)</text>
+  </g>
+  <g>
+    <rect x="20" y="252" width="380" height="80" rx="6" fill="#f6f6f6" stroke="#777" stroke-width="1.5"/>
+    <text x="32" y="274" font-weight="bold">PC12 Inyectado</text>
+    <text x="32" y="294" font-size="12">Misma imagen base, mismo contrato de API</text>
+    <text x="32" y="312" font-size="12">y mismo CI; modelo propio</text>
+  </g>
+
+  <!-- flechas a servidor -->
+  <line x1="400" y1="90" x2="508" y2="150" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="400" y1="198" x2="508" y2="198" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="400" y1="292" x2="508" y2="246" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="414" y="140" font-size="11" transform="rotate(29 414 140)">veredicto + imagen</text>
+  <text x="418" y="190" font-size="11">log por pieza</text>
+
+  <!-- servidor de planta -->
+  <rect x="510" y="36" width="250" height="296" rx="6" fill="#fff7ec" stroke="#b8651b" stroke-width="2"/>
+  <text x="635" y="58" text-anchor="middle" font-weight="bold">Servidor de planta</text>
+  <rect x="526" y="72" width="218" height="40" rx="4" fill="#fff" stroke="#555"/>
+  <text x="635" y="90" text-anchor="middle">Base de datos de inspecciones</text><text x="635" y="105" text-anchor="middle" font-size="11">ID de pieza, estación, veredicto, versión</text>
+  <rect x="526" y="122" width="218" height="40" rx="4" fill="#fff" stroke="#555"/>
+  <text x="635" y="140" text-anchor="middle">Almacén de imágenes</text><text x="635" y="155" text-anchor="middle" font-size="11">fotos + confirmaciones de QA</text>
+  <rect x="526" y="172" width="218" height="40" rx="4" fill="#fff" stroke="#555"/>
+  <text x="635" y="190" text-anchor="middle">Versionado de datos (DVC)</text><text x="635" y="205" text-anchor="middle" font-size="11">conjuntos por ID de machete</text>
+  <rect x="526" y="222" width="218" height="40" rx="4" fill="#fff" stroke="#555"/>
+  <text x="635" y="240" text-anchor="middle">Registro de modelos (MLflow)</text><text x="635" y="255" text-anchor="middle" font-size="11">champion / challenger</text>
+  <rect x="526" y="272" width="218" height="46" rx="4" fill="#e8f3ea" stroke="#2e7d32"/>
+  <text x="635" y="291" text-anchor="middle">Dashboard web (React)</text><text x="635" y="307" text-anchor="middle" font-size="11">3 estaciones, historial, filtros</text>
+
+  <!-- usuarios y CI -->
+  <rect x="800" y="250" width="140" height="70" rx="6" fill="#fff" stroke="#555"/>
+  <text x="870" y="276" text-anchor="middle">QA e</text><text x="870" y="292" text-anchor="middle">Ingeniería</text><text x="870" y="308" text-anchor="middle" font-size="11">navegador</text>
+  <line x1="760" y1="295" x2="798" y2="285" stroke="#333" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+
+  <rect x="800" y="60" width="140" height="120" rx="6" fill="#f1edf8" stroke="#5b3d99" stroke-width="1.5"/>
+  <text x="870" y="82" text-anchor="middle" font-weight="bold">CI/CD</text>
+  <text x="870" y="102" text-anchor="middle" font-size="12">GitHub Actions</text>
+  <text x="870" y="118" text-anchor="middle" font-size="11">ruff + pytest</text>
+  <text x="870" y="133" text-anchor="middle" font-size="11">build + humo</text>
+  <text x="870" y="150" text-anchor="middle" font-size="12">GHCR (imagen</text>
+  <text x="870" y="165" text-anchor="middle" font-size="12">por commit)</text>
+  <path d="M800,100 C760,-6 300,-6 215,68" fill="none" stroke="#5b3d99" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#a)"/>
+  <text x="440" y="14" font-size="11" fill="#5b3d99">despliegue blue-green a cada nodo</text>
+
+  <text x="20" y="366" font-size="11" fill="#444">Hoy en el demo: el nodo edge es un contenedor Docker en la computadora del equipo, expuesto con un túnel ngrok; el dashboard lo sirve la misma API.</text>
+  <text x="20" y="384" font-size="11" fill="#444">Si se cae la red, cada estación sigue dando veredictos en su nodo y sube el log cuando vuelve la conexión.</text>
+</svg>

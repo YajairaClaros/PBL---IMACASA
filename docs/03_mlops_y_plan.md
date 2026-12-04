@@ -91,29 +91,32 @@ Cada estación corre el **mismo servicio** (mismo contrato, misma imagen base, m
 
 | Mes | Fase | Entregable | Compuerta para pasar |
 |---|---|---|---|
-| 1 | Diseño y captura | Levantamiento de PC08, diseño de la mesa, protocolo de captura, hardware de un puesto, tolerancias por escrito, 30 machetes medidos con galga | Diseño revisado con operarios; fotos repetibles |
-| 2 | Datos y modelo v1 | Puesto piloto, fotos reales de OK y rechazo, calibración en mm con bloques patrón, banco de PatchCore del puesto | Error vs. galga < 0.3 mm; %R&R < 10 % |
+| 1 | Diseño y validación con Arducam | Levantamiento de PC08, diseño de la mesa, tolerancias por escrito, 30 machetes medidos con galga; puesto de prueba con 2 cámaras Arducam en la Jetson para validar el modelo | Diseño revisado con operarios; el modelo funciona con fotos del puesto |
+| 2 | Cámaras definitivas y modelo v1 | Cámaras Basler instaladas, fotos reales de OK y rechazo, calibración en mm con bloques patrón, banco de PatchCore del puesto | Error vs. galga < 0.3 mm; %R&R < 10 % |
 | 3 | Piloto en sombra | El sistema opina, QA decide; se registra el desacuerdo | Desacuerdo < 10 % durante 2 semanas |
 | 4 | Mesa completa, asistida | Cuatro puestos; el sistema decide piezas claras, zona gris va a QA | Ninguna pieza torcida escapa en la auditoría |
 | 5 | PC10, PC12 y servidor | Mismo servicio con el modelo de cada estación; DVC, MLflow y dashboard en vivo; primer reentrenamiento con compuerta | Cada estación pasa la compuerta del mes 2 |
 | 6 | Producción y traspaso | Manual, capacitación, documentación | Firma de QA e IT de IMACASA |
 
-### Hardware propuesto (rangos de referencia en USD, a cotizar)
+### Hardware propuesto (USD)
 
-| Componente | Propuesta | USD |
+**Validación primero con Arducam** (sugerencia del docente): dos Arducam de 12 MP conectadas directo a la Jetson permiten validar el modelo con fotos reales del puesto por menos de USD 400 con la Jetson. La hoja está quieta al tomar la foto, así que el obturador no global no afecta. Después se pasa a Basler para la línea: cable de red largo (la Arducam usa un cable plano de ~30 cm), carcasa contra polvo, disparo por pedal y garantía industrial. El modelo no depende de la cámara; el cambio pide recalibrar los mm y rehacer el banco de hojas buenas.
+
+**Una sola cámara para las dos vistas:** Basler ace 2 de 5 MP, con obturador global. Su software (pylon) corre en Linux ARM, el sistema de la Jetson; se compra con garantía a distribuidores Basler; y con el mismo modelo en las dos vistas basta un solo repuesto. Con unos 2 450 px sobre 60 cm de hoja, 1 px ≈ 0.25 mm y el límite de 1 mm son ~4 px; con luz de fondo y detección de borde subpíxel alcanza, y se comprueba contra la galga en el mes 2. **Plan B:** si no pasa, la cámara lateral se cambia por una Basler de 12 MP (USD 2 130 de lista; 1 451 más por puesto).
+
+Precios de lista en USD, sin flete ni impuestos de importación, consultados el 3 de diciembre de 2026.
+
+| Componente | Modelo de referencia | USD |
 |---|---|---|
-| Cámara superior | Industrial, obturador global, 5 MP color + lente 12–16 mm | 650–1 200 |
-| Cámara lateral | Obturador global, 5–12 MP (es la que mide 1 mm: ~0.15 mm/px con 4 000 px en 60 cm) | 650–1 800 |
-| Iluminación | Difusor, barra rasante, contraluz | 200–800 |
-| Pantalla del puesto | Monitor o tablet industrial | 150–400 |
-| Disparador | Pedal o botón industrial | 30–80 |
-| Viga, soportes, cubierta mate | | 150–400 |
-| **Subtotal por puesto** | | **1 830–4 680** |
-| Nodo edge (por mesa) | Jetson Orin Nano Super o mini PC industrial | 250–1 500 |
-| Switch PoE y cableado (por mesa) | | 100–300 |
-| Mesa nueva de cuatro puestos | Fabricación local | 600–1 500 |
-| **Piloto (1 puesto + nodo + switch)** | | **2 200–6 500** |
-| **PC08 completa (4 puestos + mesa)** | | **8 300–22 000** |
+| 2 cámaras de validación (meses 1–2, un puesto) | Arducam de 12 MP para Jetson | 2 × 69.99 |
+| 2 cámaras definitivas por puesto | Basler ace 2 de 5 MP | 2 × 679 |
+| 2 lentes por puesto | Lente Basler de 8 o 12 mm | 2 × 136 |
+| Luces, pantalla, pedal, montaje | Estimación a cotizar localmente | 530–1 680 |
+| Computadora local (una por mesa) | NVIDIA Jetson Orin Nano Super | 249 |
+| Switch PoE + cableado / mesa nueva | Estimación por mesa | 100–300 / 600–1 500 |
+| **Un puesto** | | **2 160–3 280** |
+| **Piloto (1 puesto + computadora + red)** | | **2 500–3 800** |
+| **PC08 completa (4 puestos + mesa)** | | **9 600–15 200** |
 | Servidor de planta (una vez) | PC con disco para imágenes y logs | 800–1 500 |
 
 ### Qué necesita aportar IMACASA
