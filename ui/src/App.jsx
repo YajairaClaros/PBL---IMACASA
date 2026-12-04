@@ -14,7 +14,7 @@ import Resumen from "./pages/Resumen";
 import Servicio from "./pages/Servicio";
 
 const SUBTITULOS = {
-  inspeccionar: "Suba una foto o use la cámara: el modelo revisa la rectitud de la hoja",
+  inspeccionar: "Suba una foto o use la cámara: vista superior, vista lateral o rectitud del lomo",
   estacion: "Simulación de la línea con el mismo formato de datos que enviará la cámara",
   resumen: "Turno de hoy en las tres estaciones",
   defectos: "Qué defectos salen más, dónde aparecen y si el re-enderezado funciona",
@@ -26,7 +26,6 @@ const SUBTITULOS = {
 const USUARIO_SERVICIO = { usuario: "imacasa", nombre: "Ingeniería de calidad", rol: "supervisor", estacion: null, servicio: true };
 
 export default function App() {
-  const [info, setInfo] = useState(null);
   const [conexion, setConexion] = useState("probando"); // probando | servicio | local
   const [usuario, setUsuario] = useState(sesion.leer);
   const [vista, setVista] = useState("inspeccionar");
@@ -40,7 +39,7 @@ export default function App() {
 
   useEffect(() => {
     api.info()
-      .then((i) => { setInfo(i); setConexion("servicio"); setUsuario((u) => u ?? USUARIO_SERVICIO); })
+      .then(() => { setConexion("servicio"); setUsuario((u) => u ?? USUARIO_SERVICIO); })
       .catch(() => setConexion("local"));
   }, []);
 
@@ -69,7 +68,7 @@ export default function App() {
           )}
         </Topbar>
         <main className="scroll-fino flex-1 overflow-y-auto px-8 py-6 max-md:px-4">
-          {vista === "inspeccionar" && (conexion === "servicio" ? <Inspeccionar info={info} />
+          {vista === "inspeccionar" && (conexion === "servicio" ? <Inspeccionar />
             : <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-[13px] text-amber-800">Para inspeccionar fotos, abra el dashboard desde el servicio: el enlace del túnel o http://localhost:8000.</div>)}
           {vista === "estacion" && <Estacion datos={datos} estacion={estacion} usuario={usuario} actualizar={actualizar} />}
           {vista === "resumen" && <Resumen datos={datos} irA={irA} />}

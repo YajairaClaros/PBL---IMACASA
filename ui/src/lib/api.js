@@ -19,7 +19,8 @@ async function pedir(ruta, opciones = {}) {
   if (!res.ok) {
     let detalle = "";
     try { detalle = (await res.json()).detail; } catch { /* sin cuerpo JSON */ }
-    const err = new Error(MENSAJES[res.status] || (typeof detalle === "string" && detalle) || `Error ${res.status}`);
+    const delServicio = res.status === 422 && typeof detalle === "string" && detalle;
+    const err = new Error(delServicio || MENSAJES[res.status] || (typeof detalle === "string" && detalle) || `Error ${res.status}`);
     err.status = res.status;
     throw err;
   }
@@ -30,9 +31,8 @@ export const api = {
   info: async () => (await pedir("/info")).json(),
   samples: async () => (await pedir("/samples")).json(),
   sample: async (nombre) => (await pedir(`/samples/${encodeURIComponent(nombre)}`)).blob(),
-  // vista: "superior" (recorte de solo la hoja, defectos de superficie), "lateral" (torcido en mm)
-  // o "rectitud" (modelo anterior, el que usa hoy la pantalla Inspeccionar). Ver docs/04.
-  predict: async (blob, nombre = "foto.jpg", vista = "rectitud") => {
+  // vista: "superior" (recorte de la hoja), "lateral" (torcido en mm) o "rectitud" (flecha del lomo).
+  predict: async (blob, nombre = "foto.jpg", vista = "superior") => {
     const form = new FormData();
     form.append("file", blob, nombre);
     return (await pedir(`/predict?annotated=true&vista=${vista}`, { method: "POST", body: form })).json();
