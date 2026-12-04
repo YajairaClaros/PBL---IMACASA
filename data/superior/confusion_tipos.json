@@ -1,0 +1,37 @@
+{
+ "casos_por_defecto": 24,
+ "recortes": [
+  "sup_mesa_01.jpg",
+  "sup_mesa_02.jpg",
+  "sup_mesa_03.jpg",
+  "sup_mesa_05.jpg"
+ ],
+ "detectados": 87,
+ "tipo_correcto": 83,
+ "matriz": {
+  "poros": {
+   "(no detectado)": 2,
+   "poros": 21,
+   "huellas": 1
+  },
+  "golpes": {
+   "golpes": 23,
+   "poros": 1
+  },
+  "huellas": {
+   "huellas": 4,
+   "golpes": 1,
+   "(no detectado)": 18,
+   "poros": 1
+  },
+  "quemada": {
+   "(no detectado)": 9,
+   "quemada": 15
+  },
+  "pulido": {
+   "pulido": 20,
+   "(no detectado)": 4
+  }
+ },
+ "nota": "defectos sintéticos; resultado optimista, ilustra el mecanismo"
+}

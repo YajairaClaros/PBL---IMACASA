@@ -22,16 +22,32 @@ check "POST /predict sin credenciales" 401 "$(curl -s -o /dev/null -w '%{http_co
 check "POST /predict recorte OK" 200 "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER:$PASS" -F "file=@$DIR/samples/sup_mesa_03.jpg" "$URL/predict")"
 check "POST /predict recorte con golpe" 200 "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER:$PASS" -F "file=@$DIR/samples/sup_golpes_sintetico.jpg" "$URL/predict")"
 
-veredicto() {  # archivo, vista
-  curl -s -u "$USER:$PASS" -F "file=@$DIR/samples/$1" "$URL/predict?vista=$2" | grep -o '"verdict":"[A-Z]*"' | cut -d'"' -f4
+veredicto() {  # archivo, vista (un reintento si el túnel no responde)
+  for _ in 1 2; do
+    v=$(curl -s -u "$USER:$PASS" -F "file=@$DIR/samples/$1" "$URL/predict?vista=$2" | grep -o '"verdict":"[A-Z]*"' | cut -d'"' -f4)
+    [ -n "$v" ] && { echo "$v"; return; }
+    sleep 2
+  done
+  echo "sin respuesta"
 }
 check "vista superior: recorte OK" OK "$(veredicto sup_mesa_03.jpg superior)"
+etiqueta() {  # archivo -> clase de la primera caja (modo c)
+  for _ in 1 2; do
+    e=$(curl -s -u "$USER:$PASS" -F "file=@$DIR/samples/$1" "$URL/predict" | grep -o '"label":"[a-z]*"' | head -1 | cut -d'"' -f4)
+    [ -n "$e" ] && { echo "$e"; return; }
+    sleep 2
+  done
+  echo "sin respuesta"
+}
 for d in golpes huellas poros pulido quemada; do
   check "vista superior: $d (sintetico)" DEFECTO "$(veredicto sup_${d}_sintetico.jpg superior)"
+  check "vista superior: clase de $d (modo c)" "$d" "$(etiqueta sup_${d}_sintetico.jpg)"
 done
 check "vista lateral: hoja recta" OK "$(veredicto lateral_recto.jpg lateral)"
 check "vista lateral: hoja doblada" DEFECTO "$(veredicto lateral_doblado.jpg lateral)"
 
 echo; echo "JSON de /info:"; curl -s -u "$USER:$PASS" "$URL/info"; echo
+echo; echo "JSON de /predict (recorte OK, vista superior):"; curl -s -u "$USER:$PASS" -F "file=@$DIR/samples/sup_mesa_03.jpg" "$URL/predict"; echo
+echo; echo "JSON de /predict (hoja doblada, vista lateral):"; curl -s -u "$USER:$PASS" -F "file=@$DIR/samples/lateral_doblado.jpg" "$URL/predict?vista=lateral"; echo
 echo; echo "JSON de /predict (golpes, vista superior):"; curl -s -u "$USER:$PASS" -F "file=@$DIR/samples/sup_golpes_sintetico.jpg" "$URL/predict"; echo
 [ $fallos -eq 0 ] && echo "Todo listo para la prueba en vivo." || { echo "$fallos prueba(s) fallaron."; exit 1; }

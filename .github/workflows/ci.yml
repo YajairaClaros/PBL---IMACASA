@@ -29,6 +29,8 @@ jobs:
         run: ruff check .
       - name: Pruebas del contrato de la API
         run: pytest -q
+      - name: Compuerta del modelo lateral (mínimos en el conjunto de prueba fijo)
+        run: python ../scripts/17_compuerta_lateral.py --minimos
 
   imagen-docker:
     needs: lint-y-pruebas
