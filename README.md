@@ -1,174 +1,235 @@
 # PBL — IMACASA · PC08 Enderezado (Grupo Maíz)
 
-Inspección visual asistida por IA en la estación de enderezado. Foco: curvatura máxima de 1 mm.
+Inspección visual asistida por IA en la estación de enderezado de IMACASA. Foco: la curvatura de la hoja no puede pasar de **1 mm**. Un servicio en Docker recibe la foto de un machete y responde OK o DEFECTO, con la zona marcada.
 
-**Alcance declarado: modo (c), tipo de defecto + ubicación**, con dos vistas de cámara, como en el Checkpoint 1:
-
-- **Vista superior** (`?vista=superior`, por defecto). Recibe un **recorte de solo la hoja** (el formato del dashboard). **PatchCore** (red preentrenada que aprende solo con hojas buenas) marca dónde la hoja se sale de lo normal y sugiere el tipo: golpes, huellas, poros o mal pulido. La quemada se detecta por color. Modo (c).
-- **Vista lateral** (`?vista=lateral`). Foto a ras de la mesa: mide en **mm** cuánto se levanta la hoja y la compara contra **1.0 mm** (torcido). Modo (b). En 86 fotos etiquetadas de 10 machetes: 86/86, con escala estimada (ver `docs/04`).
-- Enconchado: con galga, se registra en la UI. Ondulado: no medible con la captura actual (lo explica `docs/04`).
+Integrantes: Yajaira Claros, Edwin Hernández, German Dueñas y Leandro Amaya.
 
 | | |
 |---|---|
-| Servicio | `service/`: FastAPI en Docker, `/health`, `/info`, `/predict` (+ interfaz en `/`) |
-| Túnel | ngrok con dominio fijo (`service/iniciar.ps1`, ver [`docs/GUIA_TUNEL.md`](docs/GUIA_TUNEL.md)) |
-| Imágenes para la prueba en vivo | [`service/samples/`](service/samples) |
-| Modelos y resultados | [`docs/04_modelos_vista_superior_y_lateral.md`](docs/04_modelos_vista_superior_y_lateral.md) · modelo anterior: [`docs/02_modelo_rectitud.md`](docs/02_modelo_rectitud.md) |
-| MLOps y plan (lo implementado y lo que queda como plan) | [Cobertura de la rúbrica](#cobertura-de-la-rúbrica) · [`docs/03_mlops_y_plan.md`](docs/03_mlops_y_plan.md) |
+| **Servicio (túnel)** | **https://vocalist-ambiguous-carnival.ngrok-free.dev** |
+| **Credenciales** | usuario `imacasa` · contraseña `maiz-pc08` |
+| **Interfaz** | La misma URL en el navegador (ngrok muestra un aviso la primera vez: *Visit Site*) |
+| **Plan de desarrollo (PDF, IEEE)** | [`docs/Reporte_tecnico_PC08.pdf`](docs/Reporte_tecnico_PC08.pdf) |
+| **Reporte ejecutivo para IMACASA** | [`docs/Reporte_ejecutivo_IMACASA.pdf`](docs/Reporte_ejecutivo_IMACASA.pdf) |
+| **Alcance declarado** | **(c)** en la vista superior (caja + tipo de defecto) · **(b)** en la vista lateral (caja + mm de torcido) |
 
 ## Prueba en vivo
 
+Desde la raíz del repo:
+
 ```bash
-curl -i https://<dominio-ngrok>/health                                                    # 200
-curl -i https://<dominio-ngrok>/info                                                      # 401
-curl -i -u imacasa:<clave> https://<dominio-ngrok>/info                                   # 200 + JSON
-# vista superior (recorte de solo la hoja)
-curl -i -u imacasa:<clave> -F "file=@service/samples/sup_mesa_03.jpg" https://<dominio-ngrok>/predict
-curl -i -u imacasa:<clave> -F "file=@service/samples/sup_golpes_sintetico.jpg" https://<dominio-ngrok>/predict
-# vista lateral (torcido en mm)
-curl -i -u imacasa:<clave> -F "file=@service/samples/lateral_recto.jpg" "https://<dominio-ngrok>/predict?vista=lateral"
-curl -i -u imacasa:<clave> -F "file=@service/samples/lateral_doblado.jpg" "https://<dominio-ngrok>/predict?vista=lateral"
+URL=https://vocalist-ambiguous-carnival.ngrok-free.dev
+curl -i $URL/health                                     # 200 {"status":"ok"}
+curl -i $URL/info                                       # 401
+curl -i -u imacasa:maiz-pc08 $URL/info                  # 200 + JSON (equipo, estación, versión, modo, modelo, timestamp)
+
+# vista superior (por defecto): recorte de solo la hoja, modo c
+curl -i -u imacasa:maiz-pc08 -F "file=@service/samples/sup_mesa_03.jpg" $URL/predict              # OK
+curl -i -u imacasa:maiz-pc08 -F "file=@service/samples/sup_golpes_sintetico.jpg" $URL/predict     # DEFECTO, label golpes
+
+# vista lateral: torcido en mm, modo b
+curl -i -u imacasa:maiz-pc08 -F "file=@service/samples/lateral_recto.jpg" "$URL/predict?vista=lateral"     # OK, 0.52 mm
+curl -i -u imacasa:maiz-pc08 -F "file=@service/samples/lateral_doblado.jpg" "$URL/predict?vista=lateral"   # DEFECTO, 5.33 mm
 ```
 
-Respuesta de la vista superior (resumida; `puntos` trae los 8 con su estado):
+En Windows, usar `curl.exe` en lugar de `curl`. Todas las pruebas de una vez, contra cualquier URL:
+
+```bash
+bash service/probar.sh https://vocalist-ambiguous-carnival.ngrok-free.dev imacasa maiz-pc08      # macOS / Linux
+.\service\probar.ps1 https://vocalist-ambiguous-carnival.ngrok-free.dev imacasa maiz-pc08        # Windows
+```
+
+### Imágenes para probar (`service/samples/`)
+
+| Archivo | Vista | Resultado esperado | Origen |
+|---|---|---|---|
+| `sup_mesa_01.jpg`, `02`, `03`, `05` | superior | OK | Recortes reales de fotos de la visita |
+| `sup_mesa_04.jpg` | superior | DEFECTO (`poros`): **caso de falla** | Real. Es una hoja buena, pero el recorte trae una cinta métrica; el modelo la marca y le pone el tipo equivocado |
+| `sup_golpes_sintetico.jpg` | superior | DEFECTO, `golpes` | Sintético: golpe dibujado sobre `sup_mesa_03` |
+| `sup_huellas_sintetico.jpg` | superior | DEFECTO, `huellas` | Sintético |
+| `sup_poros_sintetico.jpg` | superior | DEFECTO, `poros` | Sintético |
+| `sup_pulido_sintetico.jpg` | superior | DEFECTO, `pulido` | Sintético |
+| `sup_quemada_sintetico.jpg` | superior | DEFECTO, `quemada` | Sintético |
+| `lateral_recto.jpg` | lateral (`?vista=lateral`) | OK, 0.52 mm | Real |
+| `lateral_doblado.jpg` | lateral (`?vista=lateral`) | DEFECTO, 5.33 mm | Real |
+| `machete_ok.jpg`, `machete_ok_2.jpg`, `machete_defecto_sintetico.jpg`, `caso_falla_encuadre.jpg` | `?vista=rectitud` | Modelo anterior (CP1). La vista superior rechaza la foto completa con **422** | Foto completa |
+
+No había fotos reales de golpes, poros, etc.; por eso esos ejemplos son sintéticos y llevan `sintetico` en el nombre.
+
+### Respuesta de `/predict`
+
+Contrato del enunciado (`verdict`, `confidence`, `mode`, `detections`, `image_size`, `inference_ms`) más el estado de los 8 puntos de PC08 (`puntos`), `vista`, `request_id` y `model_version`:
 
 ```json
-{"verdict":"DEFECTO","confidence":0.93,"mode":"c",
- "detections":[{"bbox":[1000,81,36,34],"score":0.93,"label":"golpes"}],
- "image_size":[2020,200],"inference_ms":310.2,"anomalia_max":3.70,"umbral_anomalia":3.31,
- "puntos":{"golpes":{"nombre":"Golpes","estado":"defecto","valor":1,"unidad":"zonas"},
-           "torcido":{"nombre":"Torcido","estado":"pendiente","nota":"se mide en la vista lateral (?vista=lateral), en mm"}, "...": "..."},
- "vista":"superior","request_id":"…","model_version":"superficie-patchcore-v0.2"}
+{"verdict":"DEFECTO","confidence":0.927,"mode":"c",
+ "detections":[{"bbox":[1000,81,36,34],"score":0.927,"label":"golpes"}],
+ "image_size":[2020,200],"inference_ms":738.6,"anomalia_max":3.697,"umbral_anomalia":3.31,
+ "puntos":{"golpes":{"estado":"defecto","valor":1,"unidad":"zonas"},"torcido":{"estado":"pendiente","nota":"se mide en la vista lateral"}, "...":"..."},
+ "vista":"superior","request_id":"dcf422c84790","model_version":"superficie-patchcore-v0.2"}
 ```
 
-`service/probar.ps1` / `probar.sh` corren todas estas pruebas contra cualquier URL y revisan que cada ejemplo dé el veredicto esperado.
+Errores: 401 sin credenciales, 400 si no es imagen, 413 si pasa de 15 MB, 422 si la vista superior recibe una foto completa en lugar del recorte.
 
-### Ejemplos en `service/samples/`
+## Alcance: por qué (c) y (b)
 
-| Archivo | Vista | Esperado | Origen |
+| Punto de PC08 | Método | Vista | Modo |
 |---|---|---|---|
-| `sup_mesa_01…05.jpg` | superior | OK, menos `sup_mesa_04` | Recortes reales del dashboard. `sup_mesa_04` sale DEFECTO porque trae una cinta métrica dentro del recorte |
-| `sup_poros_sintetico.jpg`, `sup_golpes_…`, `sup_huellas_…`, `sup_pulido_…`, `sup_quemada_…` | superior | DEFECTO en ese punto | **Sintético**: defecto dibujado sobre `sup_mesa_03` ([`scripts/12`](scripts/12_generar_samples_superficie.py)) |
-| `lateral_recto.jpg` | lateral | OK | Foto real (franja hoja-mesa) |
-| `lateral_doblado.jpg` | lateral | DEFECTO | Foto real (franja hoja-mesa) |
-| `machete_ok.jpg`, `machete_defecto_sintetico.jpg` | rectitud | OK / DEFECTO | Foto completa (modelo anterior; la vista superior la rechaza con 422) |
+| Golpes, huellas, poros, mal pulido | PatchCore (ResNet-18 preentrenada) marca la zona; una regla por forma y brillo pone el tipo | superior | c |
+| Hoja ampollada/quemada | Color en Lab (quemada); la ampolla necesita luz rasante | superior | c |
+| Torcido | Separación hoja-mesa en mm contra 1.0 mm | lateral | b |
+| Ondulado del lomo | Se calcula, pero se reporta `no_medible` con esta captura | lateral | — |
+| Enconchado | Galga, se registra en la interfaz | — | — |
 
-No había fotos reales de golpes, poros, etc., así que esos ejemplos son sintéticos y así se declaran. Detalle y limitaciones en `docs/04`.
+- **Superficie → (c).** Cada defecto pide algo distinto: un golpe o una huella se corrigen en la estación; un poro o una quemadura mandan la pieza a calidad. Por eso el servicio devuelve la clase de cada caja. El tipo correcto sale en **83 de 87** detecciones sobre defectos sintéticos ([`scripts/18`](scripts/18_evaluar_tipos.py), [`data/superior/confusion_tipos.json`](data/superior/confusion_tipos.json)); las confusiones son entre golpe, poro y huella. El CI comprueba la clase de cada ejemplo.
+- **Torcido → (b).** Es una sola clase y se resuelve midiendo: basta la caja del tramo levantado y el valor en mm. 86/86 en fotos reales etiquetadas, con escala estimada.
+- **Lo que no prueba:** los defectos de superficie son sintéticos y la clase sale de reglas, no de un detector entrenado. El detector supervisado (YOLO11n) es la fase 2, con los rechazos que QA confirme en `/feedback`. La caja siempre es real, así que el modo (b) se cumple aunque la clase falle.
+
+Detalle de modelos, validación y fallas en [`docs/04_modelos_vista_superior_y_lateral.md`](docs/04_modelos_vista_superior_y_lateral.md) y en el reporte técnico (secciones II y IV).
 
 ## Cobertura de la rúbrica
 
 | Componente (pts) | Implementado en el repo | Documentado como plan |
 |---|---|---|
-| Servicio en Docker (20) | `service/`: `/health`, `/info` y `/predict` con el contrato, auth Basic, túnel ngrok, 26 pruebas del contrato | — |
-| Demo del modelo (15) | Lo del CP1: PatchCore preentrenado sobre recortes de hojas buenas (modo c, validado dejando fuera una foto) y torcido medido en mm en la vista lateral (86/86 fotos); ejemplos OK y DEFECTO por punto | YOLO11n para nombrar el defecto (fase 2) y calibración en mm con bloques patrón, en `docs/04` |
-| MLOps (20) | CI en GitHub Actions (linter, pruebas, imagen Docker, prueba de humo del contenedor, publicación en GHCR); versión de modelo y datos en `/info` y en cada respuesta; log por pieza; confirmación de QA (`/feedback`) | DVC + MLflow, política de reentrenamiento, compuerta champion/challenger, rollback y monitoreo en `docs/03` |
-| Plan a 6 meses (15) | — | Fases, hardware con costos, qué aporta IMACASA, riesgos en `docs/03` |
-| Esquema en planta (10) | Interfaz de inspección (`/`) que usaría QA en la cabina | Bosquejo de la cabina en `docs/03` |
-| Datos para producción (10) | — | Tabla por defecto en `docs/01` §3 + conversión a machetes en `docs/03` |
-| Integración PC08/PC10/PC12 (5) | Dashboard `ui/` servido por la API: inspección real con foto o cámara y las 3 estaciones (datos simulados) | Arquitectura en `docs/03` |
+| Servicio en Docker (20) | [`service/`](service): `/health`, `/info`, `/predict` con el contrato, auth Basic, túnel ngrok con dominio fijo ([`docker-compose.yml`](service/docker-compose.yml), [`iniciar.ps1`](service/iniciar.ps1)), 26 pruebas del contrato, [`probar.ps1`](service/probar.ps1) / [`probar.sh`](service/probar.sh) | — |
+| Demo del modelo (15) | Vista superior (PatchCore, modo c) y lateral (mm, modo b); ejemplos OK, DEFECTO y falla en `service/samples/`; pipeline y validación en `docs/04` | Detector supervisado (fase 2) y calibración con bloques patrón |
+| MLOps (20) | CI en GitHub Actions (ruff, pytest, compuerta del modelo lateral, build Docker, prueba de humo, publicación en GHCR); versión de modelo y datos en `/info` y en cada respuesta; log por pieza; confirmación de QA (`/feedback`); monitoreo con alarmas ([`scripts/16`](scripts/16_monitoreo.py)); compuerta champion/challenger con promoción y rollback ([`scripts/17`](scripts/17_compuerta_lateral.py)) | DVC, MLflow, despliegue blue-green: [abajo](#lo-que-queda-como-plan) y [`docs/03`](docs/03_mlops_y_plan.md) |
+| Plan a 6 meses (15) | — | Fases con compuerta, hardware con costos, qué aporta IMACASA, riesgos: [plan](#plan-a-6-meses), `docs/03` §6, reporte técnico §IX |
+| Esquema en planta (10) | Interfaz de inspección en `/` (foto o cámara) | Mesa de cuatro puestos con dos cámaras por puesto: reporte técnico Fig. 6, `docs/03` §4 |
+| Datos para producción (10) | — | Tabla por defecto con OK, defecto, machetes físicos y split: [datos](#datos-para-producción), `docs/03` §7 |
+| Integración PC08/PC10/PC12 (5) | Dashboard [`ui/`](ui) servido por la API: inspección real y las 3 estaciones (datos simulados) | Arquitectura: reporte técnico Fig. 7, `docs/03` §5 |
 
 ## Estructura
 
 ```
-data/
-  raw/              fotos originales (no se suben a git)
-  externos/         datasets de Kaggle (no se suben a git)
-  inventario/       etiquetas.csv + hojas de contacto
-docs/               análisis y decisiones del reporte
-docs/GUIA_TUNEL.md  paso a paso del servicio + túnel para la clase
+service/            servicio de inferencia (lo que corre en Docker)
+  app.py              API FastAPI: endpoints, auth, logs
+  superficie.py       vista superior: PatchCore + tipo por regla + quemada por color
+  patchcore.py        extractor ResNet-18 (ONNX) y banco de memoria
+  lateral.py          vista lateral: torcido en mm
+  straightness.py     vista rectitud (modelo anterior del CP1)
+  models/             modelos y configuración versionados (ONNX, banco, umbrales)
+  samples/            imágenes para la prueba en vivo
+  tests/              pruebas del contrato (pytest)
+  Dockerfile          imagen de dos etapas: compila ui/ y corre la API
+  docker-compose.yml  API + túnel ngrok
+  iniciar.ps1/.sh     levanta todo; probar.ps1/.sh prueban cualquier URL
+ui/                 dashboard en React (la API lo compila y lo sirve en /)
+scripts/            datos, entrenamiento, evaluación y MLOps (01–18)
+data/               etiquetas y métricas (las fotos originales no se suben)
+docs/               reportes PDF, análisis, modelos, MLOps y guía del túnel
 notebooks/          modelo base de rectitud, paso a paso
-ui/                 dashboard en React (la API lo compila y lo sirve en / con usuario y contraseña)
-service/            servicio de inferencia (FastAPI + Docker), modelo, pruebas y túnel ngrok
-scripts/            utilidades de datos y del modelo
 .github/workflows/  CI
 ```
 
-## Servicio sin Docker (desarrollo)
+## Cómo correrlo
+
+### Servicio + túnel (lo que se usa en la presentación)
+
+1. Copiar `service/.env.example` a `service/.env` y llenar `API_USER`, `API_PASS`, `NGROK_AUTHTOKEN` y `NGROK_URL` (el `.env` no se sube).
+2. Desde la raíz del repo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\service\iniciar.ps1   # Windows
+./service/iniciar.sh                                              # macOS / Linux
+```
+
+El script construye la imagen, levanta la API y el túnel, corre `probar` contra la URL pública y abre el dashboard. Paso a paso en [`docs/GUIA_TUNEL.md`](docs/GUIA_TUNEL.md).
+
+### Solo la API (sin túnel)
+
+La imagen se construye desde la **raíz**, porque también compila el dashboard:
+
+```bash
+docker build -f service/Dockerfile -t pc08-api .
+docker run -d -p 8000:8000 -e API_USER=imacasa -e API_PASS=<clave> --name pc08 pc08-api
+bash service/probar.sh http://localhost:8000 imacasa <clave>
+```
+
+### Sin Docker (desarrollo)
 
 ```bash
 cd service
 pip install -r requirements-dev.txt
-pytest -q                                              # pruebas del contrato
+ruff check . && pytest -q
 API_USER=imacasa API_PASS=<clave> uvicorn app:app --port 8000
 ```
 
-Abrir http://localhost:8000 para la interfaz de inspección (subir foto o probar con los ejemplos).
-
-## Preparar el entorno
+### MLOps desde la terminal
 
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+python scripts/16_monitoreo.py                                     # métricas por turno y alarmas (código 2 = reentrenar)
+python scripts/17_compuerta_lateral.py --challenger nuevo.json     # champion vs. challenger en el conjunto fijo
+python scripts/17_compuerta_lateral.py --challenger nuevo.json --promover
+python scripts/17_compuerta_lateral.py --rollback
+python scripts/18_evaluar_tipos.py                                 # matriz de confusión del tipo (modo c)
+```
+
+## Lo que queda como plan
+
+Lo que no se pudo implementar queda definido aquí. Detalle en [`docs/03_mlops_y_plan.md`](docs/03_mlops_y_plan.md) y en el [reporte técnico](docs/Reporte_tecnico_PC08.pdf).
+
+### Despliegue sin tumbar el servicio
+
+El CI ya construye la imagen, la prueba y la publica en GHCR con el hash del commit. Falta el despliegue automático al nodo de planta. Propuesta **blue-green**: levantar el contenedor nuevo en otro puerto, esperar a que `/health` responda, cambiar el destino del proxy o del túnel y apagar el viejo. **Rollback:** volver a levantar el tag anterior de GHCR.
+
+### Versionado de datos y modelos
+
+Hoy cada veredicto lleva `model_version` y la versión de datos, y queda en `service/logs/predicciones.jsonl` con su `request_id`; los modelos y umbrales viven versionados en `service/models/`. Falta:
+
+- **DVC** para las fotos y las etiquetas de QA, con remoto en el servidor de planta. El hash de DVC pasa a ser la versión de datos.
+- **MLflow** para registrar cada entrenamiento o recalibración (métricas, umbral, versión de datos, artefacto). La API carga el modelo marcado como `Production`.
+
+No los implementamos porque todavía no hay un flujo de datos real: las fotos de la visita son pocas y fijas, y no llegan piezas nuevas.
+
+### Reentrenamiento
+
+Reentrenar aquí es barato. En la vista superior es reconstruir el banco de PatchCore con hojas buenas nuevas y recalibrar el umbral, sin entrenar la red. En la vista lateral es recalibrar la escala en mm con bloques patrón. El monitoreo y la compuerta ya corren como scripts (`16` y `17`); en planta se programan con cron en el servidor.
+
+| | Propuesta |
+|---|---|
+| **Disparador** | Lo primero que ocurra: 200 piezas nuevas confirmadas por QA; modelo de machete nuevo o cambio de lote de acero; o drift (tasa de defecto, anomalía media, mm medios o confianza del turno fuera de ±3σ durante 3 turnos, o desacuerdo QA–modelo > 10 %). `scripts/16` revisa las tres |
+| **Datos** | QA confirma o corrige en el dashboard (`POST /feedback`, implementado). Las piezas entran por ID de machete, todas sus fotos al mismo conjunto. El conjunto de prueba es fijo y no se toca |
+| **Compuerta** | Champion/challenger: el modelo nuevo solo reemplaza al actual si detecta igual o más defectos en el conjunto fijo y la precisión no baja más de 2 puntos (`scripts/17` para la vista lateral). Vista lateral, además: error contra galga < 0.3 mm y %R&R < 10 % |
+| **Rollback** | `scripts/17 --rollback`, o el tag anterior de la imagen en GHCR |
+| **Monitoreo** | Por pieza: anomalía, mm, confianza, veredicto, tiempo, versión. Por turno: tasa de defecto, % en zona gris (confianza < 0.6) enviado a revisión manual, desacuerdo QA–modelo |
+
+### Plan a 6 meses
+
+| Mes | Fase | Compuerta |
+|---|---|---|
+| 1 | Diseño de la mesa, protocolo de captura, hardware de un puesto, 30 machetes medidos con galga | Fotos repetibles |
+| 2 | Puesto piloto, fotos reales, calibración en mm, banco de PatchCore del puesto | Error vs. galga < 0.3 mm, %R&R < 10 % |
+| 3 | Piloto en sombra: el sistema opina, QA decide | Desacuerdo < 10 % durante 2 semanas |
+| 4 | Mesa completa de PC08 (4 puestos), modo asistido | Ninguna pieza torcida escapa en la auditoría |
+| 5 | PC10 y PC12 con el mismo servicio; servidor de planta con DVC y MLflow | Cada estación pasa la compuerta del mes 2 |
+| 6 | Producción, manual y capacitación | Firma de QA e IT |
+
+**Hardware (USD, rangos de referencia):** piloto de un puesto 2 200–6 500; PC08 completa con cuatro puestos y mesa nueva 8 300–22 000; servidor de planta 800–1 500. Desglose en el reporte técnico, Tabla X.
+
+### Datos para producción
+
+Por modelo de machete: **40 machetes buenos** (8 fotos cada uno, unas 320 imágenes, banco compartido por los defectos de superficie) y **≈ 175 piezas de rechazo**: golpes 30, huellas 50, poros 40, mal pulido 30, ampollada/quemada 25. Torcido y ondulado no se entrenan: se validan con **30 machetes medidos con galga** × 3 capturas × 2 operarios. Enconchado, con galga. Split 70/15/15 **por machete**, no por foto. Tabla completa en el reporte técnico, Tabla VIII.
+
+### Integración de PC08, PC10 y PC12
+
+Cada estación corre el mismo servicio (misma imagen, mismo contrato, mismo CI) en su nodo edge, con su propio modelo. Un servidor de planta guarda inspecciones, imágenes, DVC y MLflow, y sirve el dashboard, que ya muestra las tres estaciones con datos simulados.
+
+## Reproducir los modelos
+
+```bash
 pip install -r requirements.txt
-```
 
-## UI
-
-Se levanta junto con la API y el túnel con `service/iniciar.ps1`. Se abre en la URL del túnel o en **http://localhost:8000**; el navegador pide el usuario y la contraseña del `.env` (`API_USER` / `API_PASS`). La pantalla **Inspeccionar** sube una foto o usa la cámara y la manda a `/predict`. Detalle en [`ui/README.md`](ui/README.md).
-
-## Fotos de planta
-
-Copiar las fotos a `data/raw/<lote>/` y correr:
-
-```bash
-python scripts/01_inventario_fotos.py --src data/raw --out data/inventario
-```
-
-Genera `etiquetas.csv` (conserva lo ya etiquetado) y hojas de contacto para revisar rápido.
-
-Recortar las pilas de machetes (prensa, centro, derecha) y marcar borrosos y duplicados:
-
-```bash
-python scripts/03_recortar_pilas.py --src data/raw/visita_2026-11 --out data/recortes
-```
-
-Las cajas de recorte están en `CAJAS` dentro del script. `data/recortes/recortes.csv` trae nitidez, `duplicado_de` y la columna `usar`.
-
-## Modelos de vista lateral y superior (scripts 07–15)
-
-```bash
-# lateral: recortar la franja hoja-mesa, etiquetar, validar la regla en mm, predecir
+# vista lateral: recortar la franja hoja-mesa, etiquetar, validar la regla en mm, predecir
 python scripts/07_recortar_franja_mesa.py "<ENDEREZADO/Entrenamiendo>" data/lateral/recortes
 python scripts/08_etiquetar_lateral.py            # http://localhost:8765, teclas R / D / X
 python scripts/09_entrenar_lateral.py             # -> service/models/lateral_v2.json + data/lateral/metricas.json
 python scripts/10_predecir_lateral.py <foto o carpeta>
 
-# superior: recortar hojas buenas, exportar el extractor, entrenar PatchCore, generar ejemplos
+# vista superior: recortar hojas buenas, exportar el extractor, entrenar PatchCore, generar ejemplos
 python scripts/13_recortar_hojas_superior.py "<ENDEREZADO/Proceso>" data/superior/recortes
 python scripts/14_exportar_backbone.py            # solo si cambia el extractor (requiere torch)
 python scripts/15_entrenar_patchcore.py data/superior/recortes   # -> patchcore_banco.npy + superficie_v2.json
 python scripts/12_generar_samples_superficie.py "<carpeta con mesa_01..05>"
 ```
 
-## Datasets de Kaggle
-
-1. kaggle.com → Settings → API → Create New Token
-2. Guardar `kaggle.json` en `~/.kaggle/` (Windows: `C:\Users\<usuario>\.kaggle\`)
-3. Descargar:
-
-```bash
-python scripts/02_descargar_kaggle.py
-```
-
-## Servicio + túnel (para la clase)
-
-Paso a paso completo en [`docs/GUIA_TUNEL.md`](docs/GUIA_TUNEL.md). Versión corta:
-
-```powershell
-cd service
-powershell -ExecutionPolicy Bypass -File .\iniciar.ps1   # Windows
-./iniciar.sh                                              # macOS / Linux
-```
-
-### Solo la API (sin túnel)
-
-```bash
-cd service
-docker build -t imacasa-pc08 .
-docker run -d -p 8000:8000 -e API_USER=imacasa -e API_PASS=<clave> --name pc08 imacasa-pc08
-
-curl -i http://localhost:8000/health                       # 200
-curl -i http://localhost:8000/info                         # 401
-curl -i -u imacasa:<clave> http://localhost:8000/info      # 200 + JSON
-curl -i -u imacasa:<clave> -F "file=@samples/sup_mesa_03.jpg" http://localhost:8000/predict
-```
+Las fotos originales de la visita no se suben (tienen la cara de los operarios). Inventario y recorte de pilas: `scripts/01` y `scripts/03`. Datasets públicos de defectos metálicos (NEU-DET, GC10-DET): `scripts/02`, con `kaggle.json` en `~/.kaggle/`.

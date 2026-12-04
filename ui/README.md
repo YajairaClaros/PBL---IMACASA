@@ -12,7 +12,7 @@ Se abre en la URL del túnel (o en http://localhost:8000). El navegador pide el 
 
 ## Pantallas
 
-- **Inspeccionar**: subir una foto, arrastrarla o encender la cámara. La imagen va a `POST /predict` y el modelo real (U2-Net + medición del lomo) devuelve OK o torcido, la desviación del lomo, la imagen marcada y permite confirmar o corregir el resultado (`POST /feedback`). La cámara funciona por el enlace https del túnel o en localhost.
+- **Inspeccionar**: subir una foto, arrastrarla o encender la cámara. La imagen va a `POST /predict` y el modelo de la vista elegida devuelve OK o DEFECTO: en la vista superior, las zonas marcadas con su tipo (golpes, huellas, poros, mal pulido, quemada); en la vista lateral, los mm que se levanta la hoja contra 1.0 mm. Muestra la imagen marcada, el estado de los ocho puntos y permite confirmar o corregir el resultado (`POST /feedback`). La cámara funciona por el enlace https del túnel o en localhost.
 - **Estación en vivo, Resumen, Defectos, Historial**: simulación de las tres estaciones con el mismo formato de datos.
 - **Servicio y API**: prueba `/health` e `/info` con y sin credenciales.
 

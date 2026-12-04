@@ -46,7 +46,17 @@ La vista `rectitud` (flecha del lomo vista desde arriba, `docs/02`) se conserva 
 
 - 4 de 5 dan OK.
 - `sup_mesa_04` da DEFECTO: el modelo marca la **cinta métrica** que se cuela en el recorte. Es correcto que la marque, porque nunca vio una en las hojas buenas. Por eso el recorte debe traer solo la hoja.
-- Al inyectar defectos sintéticos en esos recortes, poros, golpes y pulido salen en 20 a 23 de 24 casos. Las **huellas sintéticas solo en 3 de 24**: una línea oscura y recta se parece al borde de la hoja. Es el punto más débil, y el CP1 ya pedía luz rasante para huellas.
+- Al inyectar defectos sintéticos en los 4 recortes buenos (6 posiciones cada uno, 24 casos por defecto; [`scripts/18`](../scripts/18_evaluar_tipos.py) → [`data/superior/confusion_tipos.json`](../data/superior/confusion_tipos.json)):
+
+| Defecto dibujado | Detectados | Tipo correcto | Confusiones |
+|---|---|---|---|
+| Poros | 22/24 | 21/22 | 1 como huella |
+| Golpes | 24/24 | 23/24 | 1 como poro |
+| Huellas | **6/24** | 4/6 | 1 como golpe, 1 como poro |
+| Quemada | 15/24 | 15/15 | — |
+| Mal pulido | 20/24 | 20/20 | — |
+
+  El tipo sale bien en **83 de 87** detecciones (95 %). Las confusiones quedan entre golpe, poro y huella, las tres "marcas oscuras" (clase ambigua). Las **huellas** son el punto más débil: una línea oscura y recta se parece al borde de la hoja, y el CP1 ya pedía luz rasante para huellas. El resultado es optimista: las reglas del tipo y los defectos sintéticos los diseñó el mismo equipo.
 
 **Lo que esto NO prueba.**
 - Los defectos son **sintéticos**: no hay fotos reales de piezas con golpes, poros, etc.
