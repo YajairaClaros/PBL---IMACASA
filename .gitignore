@@ -27,3 +27,4 @@ outputs/
 
 # extractor de PatchCore (ResNet-18, 11 MB): lo necesita la imagen de Docker
 !service/models/patchcore_resnet18.onnx
+!ui/src/assets/*.jpg
